@@ -1,61 +1,61 @@
-# Pokémon Randomizer (Gen 1 — Original 151, OBS-Ready & Low Memory)
+# Pokémon Randomizer (Gen 1 — Original 151)
 
-A lightweight, broadcast-ready visual randomizer built for **OBS Studio** and low RAM/disk footprint (< 10 MB total). It visually rotates through Pokémon images from `data/pokemon.json` (or any custom JSON file / local image folder), picks a cryptographically fair random Pokémon, and presents the image alongside its name and filename.
+An ultra-lightweight, OBS-ready visual randomizer that rotates through images from `data/pokemon.json` (or any custom JSON/folder), lands on a cryptographically fair random selection, and displays the chosen Pokémon with its display name and image filename.
 
-## Memory & Footprint Design (< 10 MB)
+## Low-Memory & Low-RAM Design (< 10 MB)
 
-- **Tiny repo size**: All code + manifests total **~80 KB**; even downloading all 151 `96×96` PNG sprites locally takes only **~0.5 MB** on disk.
-- **Virtualized 9-tile roulette**: Reuses a fixed pool of **9 DOM tiles** (`~324 KB` decoded image RAM for `96×96` sprites) instead of mounting dozens of images at once.
-- **No `<canvas>` or `backdrop-filter`**: Eliminates multi-megabyte full-screen pixel buffers and GPU blur textures inside OBS CEF.
-- **Bounded lazy `ObjectURL` cache (max 16)**: Loading a local folder only decodes visible images and revokes off-screen blobs automatically.
-- **Zero idle CPU/animations**: Stops all `requestAnimationFrame` work immediately when not spinning.
+- **Tiny Total Repo Footprint**: ~100 KB total without downloaded images, and **< 1 MB total** even after downloading all 151 local sprites (`96×96` crisp PNGs, ~2–4 KB each).
+- **Virtualized 9-Tile Roulette**: Reuses a fixed pool of **9 DOM tiles** (`~324 KB` decoded image memory total) instead of rendering 60+ images at once.
+- **Zero Canvas / Zero Blur Layers**: No full-screen `<canvas>` (saves ~8+ MB) and no `backdrop-filter: blur` (saves 5–15 MB of OBS/CEF GPU textures).
+- **Bounded Lazy Blob Cache**: Loading a custom local folder only keeps up to 16 active `ObjectURL`s in memory at once and automatically revokes older ones.
+- **0% Idle CPU**: No background loops or infinite idle animations while sitting on stream.
 
-## Quick Start
+## OBS Studio Setup (Stays On Stream + Easy Trigger)
 
-### Option 1: Run locally (Recommended for OBS Remote Spin)
-```bash
-npm start
+1. Start the built-in zero-dependency local server:
+   ```powershell
+   npm start
+   ```
+2. **Add the Persistent Stream Overlay (OBS Browser Source)**:
+   - In OBS, add a **Browser** source:
+     - **URL**: `http://localhost:3000/?obs=1&controls=0`
+     - **Width**: `800`
+     - **Height**: `400` *(keeps OBS framebuffer RAM tiny)*
+   - Leave it visible on your scene — it has a **transparent background**, stays on screen displaying your latest pick, and idles at ~0% CPU.
+3. **Trigger Spins Effortlessly (pick any method)**:
+   - **OBS Custom Browser Dock (Recommended)**:
+     - In OBS go to **Docks → Custom Browser Docks…**
+     - Name: `Pokemon Spin` | URL: `http://localhost:3000/?dock=1`
+     - Click **SPIN ON STREAM** (or press `Space` while focused) anytime — it spins the overlay live and shows the latest pick right inside your dock!
+   - **Stream Deck / Macro / Hotkey**:
+     - Send an HTTP request (`GET` or `POST`) to `http://localhost:3000/api/spin` (or run `trigger-spin.bat`).
+   - **Browser Control Panel**:
+     - Open `http://localhost:3000/` on your second monitor and click **Trigger OBS Spin**.
+
+### URL Parameters for OBS
+
+| Parameter | Values | Effect |
+| --- | --- | --- |
+| `obs=1` | `1` | Clean transparent overlay mode (hides setup UI & history) |
+| `controls=0` | `0` | Hides the on-screen Spin button (for dock/hotkey triggering) |
+| `dock=1` | `1` | Compact OBS Custom Browser Dock controller |
+| `mode` | `roulette` \| `spotlight` | Sets animation mode |
+| `bg` | `transparent` \| `green` \| `dark` | Background style (`green` = `#00ff00` chroma key) |
+| `sound=0` | `0` | Starts muted |
+| `norepeats=1` | `1` | Prevents duplicate picks until pool reset |
+| `autospin=1` | `1` | Spins automatically when the OBS source loads/refreshes |
+
+## Using Local Images (`images/`)
+
+### Download all 151 lightweight Gen 1 sprites (~0.5 MB total)
+```powershell
+npm run download-images
 ```
-- **Control Dashboard**: `http://localhost:3000`
-- **OBS Browser Source URL**: `http://localhost:3000/?obs=1&controls=0`
-- **Remote Spin Trigger** (Stream Deck / hotkey / browser): `http://localhost:3000/api/spin`
 
-### Option 2: Open directly without Node
-Open `index.html` in a browser (or load it as a **Local File** in OBS Browser Source).
-
-## Setting Up in OBS Studio
-
-1. In OBS, add a **Browser** source.
-2. Set **URL** to:
-   - `http://localhost:3000/?obs=1&controls=0` *(transparent background, no buttons — trigger spins from your dashboard tab or Stream Deck via `/api/spin`)*
-   - Or `http://localhost:3000/?obs=1&autospin=1&controls=0` *(automatically spins every time you show/refresh the source)*
-   - Or `http://localhost:3000/?obs=1` *(keeps the Spin button if you want to right-click → **Interact** in OBS)*
-3. Set **Width** to `800` and **Height** to `460` *(keeping dimensions tight also minimizes OBS browser RAM!)*.
-4. *(Optional)* Enable **Shutdown source when not visible** and **Refresh browser when scene becomes active** for lowest RAM usage when hidden.
-
-### Supported URL Parameters
-
-| Parameter | Values | Purpose |
-| :--- | :--- | :--- |
-| `obs` | `1` | Clean transparent overlay mode (hides header, file loaders, history) |
-| `controls` | `0` | Hides the Spin button & toggles |
-| `autospin` | `1` | Spins automatically as soon as the page loads |
-| `bg` | `transparent`, `green`, `dark` | Background mode (`green` = `#00ff00` chroma key) |
-| `mode` | `roulette`, `spotlight` | Animation style |
-| `sound` | `0` | Mute built-in Web Audio ticks/fanfare |
-| `norepeats` | `1` | Prevent duplicate picks until pool reset |
-
-## Local Images (`images/`)
-
-By default, the app uses local images in `images/` if present and falls back to lightweight `96×96` PokéAPI sprites if not downloaded yet.
-
-- **Download all 151 lightweight sprites locally (~0.5 MB total)**:
-  ```bash
-  npm run download-images
-  ```
-- **Use your own images in `images/`**:
-  Drop `.png`, `.jpg`, `.webp`, `.gif`, or `.svg` files into `images/` and run:
-  ```bash
-  npm run sync-images
-  ```
-  You can also load any custom JSON file or folder live via **Load JSON** / **Load Folder** in the dashboard.
+### Use your own custom images in `images/`
+1. Place `.png`, `.jpg`, `.webp`, `.gif`, or `.svg` files in `images/`.
+2. Run:
+   ```powershell
+   npm run sync-images
+   ```
+   Or load any custom `.json` file or folder directly in the browser via **Load JSON** / **Load Folder**.

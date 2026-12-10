@@ -4,9 +4,35 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kanto 151 — Pokémon Randomizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <div class="dock-panel hidden" id="dockPanel" aria-label="OBS Control Dock">
+    <div class="dock-header">
+      <span class="dock-title">Pokémon Spin Dock</span>
+      <span class="dock-status" id="dockOverlayStatus">0 OBS connected</span>
+    </div>
+
+    <button type="button" class="btn btn-primary dock-spin-btn" id="dockSpinBtn">
+      SPIN ON STREAM
+    </button>
+
+    <div class="dock-row">
+      <select id="dockModeSelect" class="obs-select dock-select" aria-label="Spin animation mode">
+        <option value="roulette">Mode: Roulette Reel</option>
+        <option value="spotlight">Mode: Spotlight Shuffle</option>
+      </select>
+      <button type="button" class="btn btn-secondary btn-xs" id="dockResetPoolBtn">
+        Reset Pool
+      </button>
+    </div>
+
+    <div class="dock-last" id="dockLastResult">Last pick: —</div>
+  </div>
+
   <div class="app-shell" id="appShell">
     <!-- Top Header (hidden automatically in ?obs=1 mode) -->
     <header class="topbar" id="topbar">
@@ -61,7 +87,10 @@
           <option value="green">BG: Chroma Green</option>
         </select>
         <button type="button" class="btn btn-secondary btn-xs" id="copyObsUrlBtn">
-          Copy OBS URL
+          Copy Overlay URL
+        </button>
+        <button type="button" class="btn btn-secondary btn-xs" id="copyDockUrlBtn">
+          Copy Dock URL
         </button>
         <button type="button" class="btn btn-secondary btn-xs" id="openObsBtn">
           Open OBS View

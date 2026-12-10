@@ -25,7 +25,8 @@
   const MAX_OBJECT_URL_CACHE = 16;
 
   const params = new URLSearchParams(window.location.search);
-  const isObsMode = params.get('obs') === '1' || params.get('obs') === 'true';
+  const isDockMode = params.get('dock') === '1' || params.get('dock') === 'true';
+  const isObsMode = !isDockMode && (params.get('obs') === '1' || params.get('obs') === 'true');
   const hideControls = params.get('controls') === '0';
   const autoSpin = params.get('autospin') === '1' || params.get('autospin') === 'true';
   const initialBg = params.get('bg') || (isObsMode ? 'transparent' : 'dark');
@@ -34,6 +35,12 @@
   const initialNoRepeats = params.get('norepeats') === '1';
 
   const dom = {
+    dockPanel: document.getElementById('dockPanel'),
+    dockOverlayStatus: document.getElementById('dockOverlayStatus'),
+    dockSpinBtn: document.getElementById('dockSpinBtn'),
+    dockModeSelect: document.getElementById('dockModeSelect'),
+    dockResetPoolBtn: document.getElementById('dockResetPoolBtn'),
+    dockLastResult: document.getElementById('dockLastResult'),
     sourceStatus: document.getElementById('sourceStatus'),
     loadJsonBtn: document.getElementById('loadJsonBtn'),
     loadFolderBtn: document.getElementById('loadFolderBtn'),
@@ -42,6 +49,7 @@
     folderInput: document.getElementById('folderInput'),
     bgSelect: document.getElementById('bgSelect'),
     copyObsUrlBtn: document.getElementById('copyObsUrlBtn'),
+    copyDockUrlBtn: document.getElementById('copyDockUrlBtn'),
     openObsBtn: document.getElementById('openObsBtn'),
     remoteSpinBtn: document.getElementById('remoteSpinBtn'),
     modeTabs: Array.from(document.querySelectorAll('.mode-tab')),
@@ -138,8 +146,8 @@
       <circle cx="48" cy="48" r="44" fill="#0f172a" stroke="${accent}" stroke-width="3"/>
       <line x1="6" y1="48" x2="90" y2="48" stroke="#334155" stroke-width="3"/>
       <circle cx="48" cy="48" r="10" fill="#0f172a" stroke="#e2e8f0" stroke-width="2.5"/>
-      <text x="48" y="30" text-anchor="middle" fill="#cbd5e1" font-family="sans-serif" font-size="11" font-weight="700">${dex}</text>
-      <text x="48" y="75" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="10" font-weight="700">${label}</text>
+      <text x="48" y="30" text-anchor="middle" fill="#cbd5e1" font-family="VT323, monospace" font-size="14">${dex}</text>
+      <text x="48" y="76" text-anchor="middle" fill="#f8fafc" font-family="VT323, monospace" font-size="13">${label}</text>
     </svg>`;
     return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   }
@@ -562,6 +570,20 @@
     updatePoolBadge();
     presentWinner(winner, { celebrate: true });
     setStatus(`Selected #${String(winner.id).padStart(3, '0')} ${winner.name} (${winner.filename})`);
+
+    if (isObsMode && window.location.protocol !== 'file:') {
+      fetch('/api/result', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: winner.id,
+          name: winner.name,
+          filename: winner.filename,
+          remaining: getAvailablePool().length,
+          total: state.allItems.length
+        })
+      }).catch(() => {});
+    }
   }
 
   async function runRouletteSpin(winner, pool) {
@@ -840,11 +862,75 @@
     return url.toString();
   }
 
+  function buildDockUrl() {
+    const url = new URL(window.location.href);
+    url.search = '?dock=1';
+    return url.toString();
+  }
+
+  function initDockMode() {
+    document.body.classList.add('dock-mode');
+    dom.dockPanel.classList.remove('hidden');
+
+    async function triggerRemoteSpin() {
+      const mode = dom.dockModeSelect.value;
+      try {
+        const res = await fetch(`/api/spin?mode=${encodeURIComponent(mode)}`, { method: 'POST' });
+        const data = await res.json();
+        if (data.overlays === 0) {
+          dom.dockLastResult.textContent = 'No OBS overlay open (?obs=1)';
+        }
+      } catch {
+        dom.dockLastResult.textContent = 'Run "npm start" to trigger OBS';
+      }
+    }
+
+    dom.dockSpinBtn.addEventListener('click', triggerRemoteSpin);
+    dom.dockResetPoolBtn.addEventListener('click', async () => {
+      try {
+        await fetch('/api/reset-pool', { method: 'POST' });
+        dom.dockLastResult.textContent = 'Pool reset sent to OBS';
+      } catch {
+        dom.dockLastResult.textContent = 'Server unavailable';
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && !e.repeat) {
+        const tag = document.activeElement ? document.activeElement.tagName : '';
+        if (tag === 'SELECT' || tag === 'BUTTON') return;
+        e.preventDefault();
+        triggerRemoteSpin();
+      }
+    });
+
+    if (window.location.protocol !== 'file:' && typeof EventSource !== 'undefined') {
+      const es = new EventSource('/api/events?role=dock');
+      es.addEventListener('status', (e) => {
+        try {
+          const info = JSON.parse(e.data || '{}');
+          const count = Number(info.overlays) || 0;
+          dom.dockOverlayStatus.textContent = `${count} OBS connected`;
+          dom.dockOverlayStatus.classList.toggle('connected', count > 0);
+          if (info.lastResult && info.lastResult.name) {
+            const r = info.lastResult;
+            const dex = r.id != null ? `#${String(r.id).padStart(3, '0')} ` : '';
+            const poolInfo = r.remaining != null && r.total != null ? ` (${r.remaining}/${r.total})` : '';
+            dom.dockLastResult.textContent = `Last: ${dex}${r.name}${poolInfo}`;
+          }
+        } catch {
+          // ignore
+        }
+      });
+      state.eventSource = es;
+    }
+  }
+
   function connectRemoteEvents() {
     if (window.location.protocol === 'file:' || typeof EventSource === 'undefined') return;
 
     if (isObsMode) {
-      const es = new EventSource('/api/events');
+      const es = new EventSource('/api/events?role=overlay');
       es.addEventListener('spin', (e) => {
         try {
           const payload = JSON.parse(e.data || '{}');
@@ -868,9 +954,9 @@
           const res = await fetch(`/api/spin?mode=${encodeURIComponent(state.mode)}`, { method: 'POST' });
           const data = await res.json();
           setStatus(
-            data.clients > 0
-              ? `Triggered spin on ${data.clients} connected OBS overlay${data.clients === 1 ? '' : 's'}!`
-              : 'No OBS overlay connected yet. Open the OBS URL in OBS Browser Source first.'
+            data.overlays > 0
+              ? `Triggered spin on ${data.overlays} connected OBS overlay${data.overlays === 1 ? '' : 's'}!`
+              : 'No OBS overlay connected yet. Add the OBS Overlay URL in OBS Browser Source first.'
           );
         } catch {
           setStatus('Could not reach local server /api/spin.');
@@ -933,6 +1019,18 @@
     });
   }
 
+  if (dom.copyDockUrlBtn) {
+    dom.copyDockUrlBtn.addEventListener('click', async () => {
+      const dockUrl = buildDockUrl();
+      try {
+        await navigator.clipboard.writeText(dockUrl);
+        setStatus(`Copied OBS Dock URL: ${dockUrl}`);
+      } catch {
+        setStatus(`OBS Dock URL: ${dockUrl}`);
+      }
+    });
+  }
+
   if (dom.openObsBtn) {
     dom.openObsBtn.addEventListener('click', () => {
       window.open(buildObsUrl(), '_blank', 'noopener');
@@ -968,11 +1066,15 @@
   });
 
   // Boot
-  renderHistory();
-  connectRemoteEvents();
-  loadDefaultManifest().then(() => {
-    if (autoSpin) {
-      setTimeout(triggerSpin, 350);
-    }
-  });
+  if (isDockMode) {
+    initDockMode();
+  } else {
+    renderHistory();
+    connectRemoteEvents();
+    loadDefaultManifest().then(() => {
+      if (autoSpin) {
+        setTimeout(triggerSpin, 350);
+      }
+    });
+  }
 })();

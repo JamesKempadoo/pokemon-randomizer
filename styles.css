@@ -83,6 +83,78 @@ body.obs-controls-hidden .controls-bar {
   display: none !important;
 }
 
+/* OBS Custom Browser Dock Mode (?dock=1) */
+body.dock-mode .app-shell {
+  display: none !important;
+}
+
+.dock-panel {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 340px;
+  margin: 0 auto;
+}
+
+.dock-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dock-title {
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.dock-status {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #1e293b;
+  color: #94a3b8;
+  border: 1px solid var(--border-subtle);
+}
+
+.dock-status.connected {
+  color: #4ade80;
+  border-color: rgba(74, 222, 128, 0.45);
+}
+
+.dock-spin-btn {
+  width: 100%;
+  padding: 16px 14px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  border-radius: 12px;
+}
+
+.dock-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dock-select {
+  flex: 1;
+}
+
+.dock-last {
+  font-size: 0.8rem;
+  color: #cbd5e1;
+  background: #0f172a;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 8px 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* Shared Panel Style (no backdrop-filter to keep OBS RAM/VRAM minimal) */
 .topbar,
 .obs-bar,
