@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kanto 151 — Pokémon Randomizer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="pokeball-icon" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="36" height="36">
+            <circle cx="32" cy="32" r="30" fill="#1e293b" stroke="#f8fafc" stroke-width="3" />
+            <path d="M2 32 A30 30 0 0 1 62 32 Z" fill="#ef4444" />
+            <path d="M2 32 A30 30 0 0 0 62 32 Z" fill="#f8fafc" />
+            <rect x="2" y="29" width="60" height="6" fill="#0f172a" />
+            <circle cx="32" cy="32" r="10" fill="#0f172a" />
+            <circle cx="32" cy="32" r="6" fill="#f8fafc" />
+          </svg>
+        </span>
+        <div>
+          <h1>Pokémon Randomizer</h1>
+          <p class="subtitle">Original 151 Kanto Edition</p>
+        </div>
+      </div>
+
+      <div class="source-controls">
+        <div class="source-pill" id="sourceStatus" title="Active image list source">
+          Loading manifest…
+        </div>
+        <div class="source-buttons">
+          <button type="button" class="btn btn-secondary btn-sm" id="loadJsonBtn" title="Load a custom JSON file listing images">
+            Load JSON File
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" id="loadFolderBtn" title="Load images from a local folder">
+            Load Image Folder
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm hidden" id="resetSourceBtn">
+            Reset to Gen 1
+          </button>
+        </div>
+        <input type="file" id="jsonFileInput" accept=".json,application/json" hidden />
+        <input type="file" id="folderInput" webkitdirectory directory multiple accept="image/*" hidden />
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <section class="stage-card">
+        <div class="stage-header">
+          <div class="mode-tabs" role="tablist" aria-label="Animation Mode">
+            <button type="button" class="mode-tab active" data-mode="roulette" role="tab" aria-selected="true">
+              Roulette Reel
+            </button>
+            <button type="button" class="mode-tab" data-mode="spotlight" role="tab" aria-selected="false">
+              Spotlight Shuffle
+            </button>
+          </div>
+
+          <div class="stage-meta">
+            <span class="pool-badge" id="poolBadge">151 / 151 in pool</span>
+            <button type="button" class="btn btn-ghost btn-xs hidden" id="resetPoolBtn">
+              Reset Pool
+            </button>
+          </div>
+        </div>
+
+        <!-- Roulette Reel Stage -->
+        <div class="roulette-stage" id="rouletteStage">
+          <div class="roulette-pointer top" aria-hidden="true"></div>
+          <div class="roulette-centerline" aria-hidden="true"></div>
+          <div class="roulette-viewport" id="rouletteViewport">
+            <div class="roulette-track" id="rouletteTrack"></div>
+          </div>
+          <div class="roulette-pointer bottom" aria-hidden="true"></div>
+        </div>
+
+        <!-- Spotlight Shuffle Stage -->
+        <div class="spotlight-stage hidden" id="spotlightStage">
+          <div class="spotlight-ring" id="spotlightRing">
+            <div class="spotlight-inner">
+              <img id="spotlightImg" class="spotlight-img" alt="Cycling Pokémon preview" />
+              <div class="spotlight-label" id="spotlightLabel">Ready to spin</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls-bar">
+          <button type="button" class="btn btn-primary btn-spin" id="spinBtn">
+            <span class="spin-btn-label">Pick Random Pokémon</span>
+            <kbd class="kbd-hint">Space</kbd>
+          </button>
+
+          <div class="toggle-group">
+            <label class="toggle-chip" for="noRepeatsToggle">
+              <input type="checkbox" id="noRepeatsToggle" />
+              <span>No Repeats</span>
+            </label>
+
+            <label class="toggle-chip" for="soundToggle">
+              <input type="checkbox" id="soundToggle" checked />
+              <span>Sound FX</span>
+            </label>
+          </div>
+        </div>
+
+        <p class="status-message" id="statusMessage" role="status" aria-live="polite"></p>
+      </section>
+
+      <!-- Winner Reveal Card -->
+      <section class="result-card" id="resultCard" aria-live="polite">
+        <div class="result-empty" id="resultEmpty">
+          <div class="empty-ball" aria-hidden="true">?</div>
+          <h2>Who's That Pokémon?</h2>
+          <p>Hit <strong>Pick Random Pokémon</strong> (or press <kbd>Space</kbd>) to spin through the images and reveal your pick.</p>
+        </div>
+
+        <div class="result-content hidden" id="resultContent">
+          <div class="result-badges">
+            <span class="dex-badge" id="resultDex">#001</span>
+            <span class="type-badge" id="resultType">Grass</span>
+          </div>
+
+          <div class="result-artwork-wrap" id="resultArtworkWrap">
+            <div class="artwork-glow" id="artworkGlow"></div>
+            <img id="resultImg" class="result-img" alt="" />
+          </div>
+
+          <h2 class="result-name" id="resultName">Bulbasaur</h2>
+          <div class="result-filename" id="resultFilename">001-bulbasaur.png</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- History Section -->
+    <section class="history-card">
+      <div class="history-header">
+        <h3>Recent Picks <span class="history-count" id="historyCount">(0)</span></h3>
+        <button type="button" class="btn btn-ghost btn-xs hidden" id="clearHistoryBtn">Clear History</button>
+      </div>
+      <div class="history-strip" id="historyStrip">
+        <p class="history-placeholder">Your rolled Pokémon will appear here.</p>
+      </div>
+    </section>
+  </div>
+
+  <script src="data/pokemon-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

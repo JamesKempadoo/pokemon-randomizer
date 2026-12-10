@@ -1,0 +1,19 @@
+{
+  "name": "pokemon-randomizer",
+  "version": "1.0.0",
+  "description": "Visual roulette & shuffle randomizer for the original 151 Gen 1 Pokémon (or any custom image folder/file).",
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "download-images": "node scripts/download-images.mjs",
+    "sync-images": "node scripts/sync-images.mjs"
+  },
+  "keywords": [
+    "pokemon",
+    "randomizer",
+    "roulette",
+    "gen1",
+    "151"
+  ],
+  "license": "MIT"
+}
