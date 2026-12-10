@@ -59,3 +59,9 @@ npm run download-images
    npm run sync-images
    ```
    Or load any custom `.json` file or folder directly in the browser via **Load JSON** / **Load Folder**.
+
+## Font (`VT323-Regular`)
+
+The UI is styled with **VT323-Regular**:
+- Automatically loads from your local system fonts or `fonts/VT323-Regular.ttf` if you drop the `.ttf` file into `fonts/` for 100% offline use.
+- Automatically falls back to Google Fonts (`VT323`) when online so it works in OBS Browser Source immediately without manual installation.

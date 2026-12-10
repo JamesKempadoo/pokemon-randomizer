@@ -1,4 +1,17 @@
+@font-face {
+  font-family: 'VT323-Regular';
+  src:
+    local('VT323 Regular'),
+    local('VT323-Regular'),
+    local('VT323'),
+    url('fonts/VT323-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
+  --font-main: 'VT323-Regular', 'VT323', monospace;
   --bg-page: #0b1120;
   --bg-panel: rgba(15, 23, 42, 0.94);
   --bg-panel-solid: #0f172a;
@@ -31,7 +44,9 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  font-family: var(--font-main);
+  font-weight: 400;
+  letter-spacing: 0.03em;
   color: var(--text-primary);
   background-color: var(--bg-page);
   overflow-x: hidden;
@@ -105,14 +120,14 @@ body.dock-mode .app-shell {
 }
 
 .dock-title {
-  font-size: 0.9rem;
-  font-weight: 800;
+  font-size: 1.3rem;
+  font-weight: 400;
 }
 
 .dock-status {
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 3px 8px;
+  font-size: 1rem;
+  font-weight: 400;
+  padding: 2px 9px;
   border-radius: 999px;
   background: #1e293b;
   color: #94a3b8;
@@ -126,10 +141,10 @@ body.dock-mode .app-shell {
 
 .dock-spin-btn {
   width: 100%;
-  padding: 16px 14px;
-  font-size: 1.05rem;
-  font-weight: 800;
-  letter-spacing: 0.03em;
+  padding: 12px 14px;
+  font-size: 1.55rem;
+  font-weight: 400;
+  letter-spacing: 0.05em;
   border-radius: 12px;
 }
 
@@ -144,12 +159,12 @@ body.dock-mode .app-shell {
 }
 
 .dock-last {
-  font-size: 0.8rem;
+  font-size: 1.08rem;
   color: #cbd5e1;
   background: #0f172a;
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
-  padding: 8px 10px;
+  padding: 6px 10px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -187,14 +202,15 @@ body.dock-mode .app-shell {
 
 .brand h1 {
   margin: 0;
-  font-size: 1.15rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-size: 1.75rem;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.04em;
 }
 
 .subtitle {
-  margin: 1px 0 0;
-  font-size: 0.78rem;
+  margin: 2px 0 0;
+  font-size: 1.05rem;
   color: var(--text-secondary);
 }
 
@@ -206,13 +222,13 @@ body.dock-mode .app-shell {
 }
 
 .source-pill {
-  padding: 5px 10px;
-  font-size: 0.76rem;
+  padding: 4px 11px;
+  font-size: 1rem;
   color: #cbd5e1;
   background: #0b1120;
   border: 1px solid var(--border-subtle);
   border-radius: 999px;
-  max-width: 220px;
+  max-width: 240px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -238,7 +254,7 @@ body.dock-mode .app-shell {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.82rem;
+  font-size: 1.1rem;
 }
 
 .obs-dot {
@@ -250,18 +266,20 @@ body.dock-mode .app-shell {
 }
 
 .obs-bar-title {
-  font-weight: 700;
+  font-weight: 400;
+  color: #ffffff;
 }
 
 .obs-bar-hint {
   color: var(--text-secondary);
-  font-size: 0.78rem;
+  font-size: 1.02rem;
 }
 
 .obs-bar-hint code {
+  font-family: var(--font-main);
   color: #facc15;
   background: #0b1120;
-  padding: 1px 6px;
+  padding: 1px 7px;
   border-radius: 5px;
 }
 
@@ -277,10 +295,10 @@ body.dock-mode .app-shell {
   color: var(--text-primary);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
-  padding: 5px 8px;
+  padding: 4px 9px;
   font-family: inherit;
-  font-size: 0.76rem;
-  font-weight: 600;
+  font-size: 1rem;
+  font-weight: 400;
   cursor: pointer;
 }
 
@@ -290,7 +308,7 @@ body.dock-mode .app-shell {
   border: none;
   cursor: pointer;
   font-family: inherit;
-  font-weight: 600;
+  font-weight: 400;
   border-radius: var(--radius-sm);
   transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
   display: inline-flex;
@@ -344,13 +362,13 @@ body.dock-mode .app-shell {
 }
 
 .btn-sm {
-  padding: 6px 11px;
-  font-size: 0.78rem;
+  padding: 5px 12px;
+  font-size: 1.05rem;
 }
 
 .btn-xs {
-  padding: 5px 9px;
-  font-size: 0.76rem;
+  padding: 4px 10px;
+  font-size: 1rem;
 }
 
 /* Overlay Widget & Stage Card */
@@ -394,9 +412,9 @@ body.obs-mode .stage-card {
   background: transparent;
   color: var(--text-secondary);
   font-family: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
-  padding: 6px 12px;
+  font-size: 1.08rem;
+  font-weight: 400;
+  padding: 4px 13px;
   border-radius: 7px;
   cursor: pointer;
 }
@@ -414,10 +432,10 @@ body.obs-mode .stage-card {
 }
 
 .pool-badge {
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-size: 1.05rem;
+  font-weight: 400;
   color: #e2e8f0;
-  padding: 5px 10px;
+  padding: 4px 11px;
   border-radius: 999px;
   background: #1e293b;
   border: 1px solid var(--border-subtle);
@@ -525,8 +543,9 @@ body.obs-mode .stage-card {
 
 .reel-tile-id {
   align-self: flex-start;
-  font-size: 0.68rem;
-  font-weight: 700;
+  font-size: 0.96rem;
+  font-weight: 400;
+  line-height: 1;
   color: var(--text-secondary);
 }
 
@@ -541,8 +560,9 @@ body.obs-mode .stage-card {
 .reel-tile-name {
   width: 100%;
   text-align: center;
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-size: 1.15rem;
+  font-weight: 400;
+  line-height: 1;
   color: #f8fafc;
   white-space: nowrap;
   overflow: hidden;
@@ -603,8 +623,8 @@ body.obs-mode .stage-card {
 }
 
 .spotlight-label {
-  font-size: 0.82rem;
-  font-weight: 700;
+  font-size: 1.15rem;
+  font-weight: 400;
   color: #f8fafc;
   max-width: 132px;
   white-space: nowrap;
@@ -629,7 +649,7 @@ body.obs-mode .stage-card {
   align-items: center;
   gap: 12px;
   color: var(--text-secondary);
-  font-size: 0.92rem;
+  font-size: 1.25rem;
 }
 
 .winner-empty-icon {
@@ -638,20 +658,21 @@ body.obs-mode .stage-card {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 1.4rem;
-  font-weight: 900;
+  font-size: 1.85rem;
+  font-weight: 400;
   color: #f8fafc;
   background: linear-gradient(180deg, rgba(239, 68, 68, 0.5) 0 48%, #0f172a 48% 52%, rgba(248, 250, 252, 0.2) 52% 100%);
   border: 2px solid var(--border-subtle);
 }
 
 .winner-empty kbd {
-  padding: 2px 6px;
+  font-family: var(--font-main);
+  padding: 1px 7px;
   border-radius: 5px;
   background: #1e293b;
   border: 1px solid var(--border-subtle);
   color: #f8fafc;
-  font-size: 0.78rem;
+  font-size: 1.1rem;
 }
 
 .winner-content {
@@ -735,11 +756,11 @@ body.obs-mode .stage-card {
 
 .dex-badge,
 .type-badge {
-  padding: 3px 9px;
+  padding: 2px 10px;
   border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-size: 1.05rem;
+  font-weight: 400;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
@@ -757,20 +778,20 @@ body.obs-mode .stage-card {
 
 .result-name {
   margin: 0;
-  font-size: 1.85rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
+  font-size: 2.75rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 0.95;
   color: #ffffff;
 }
 
 .result-filename {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.78rem;
+  font-family: var(--font-main);
+  font-size: 1.08rem;
   color: #cbd5e1;
   background: #070c18;
   border: 1px solid var(--border-subtle);
-  padding: 3px 9px;
+  padding: 2px 10px;
   border-radius: 6px;
   max-width: 100%;
   overflow: hidden;
@@ -789,16 +810,17 @@ body.obs-mode .stage-card {
 
 .btn-spin {
   flex: 1 1 220px;
-  padding: 12px 18px;
-  font-size: 0.98rem;
+  padding: 10px 18px;
+  font-size: 1.4rem;
+  letter-spacing: 0.04em;
   border-radius: 11px;
 }
 
 .kbd-hint {
   font-family: inherit;
-  font-size: 0.7rem;
-  font-weight: 700;
-  padding: 2px 6px;
+  font-size: 0.95rem;
+  font-weight: 400;
+  padding: 1px 7px;
   border-radius: 5px;
   background: rgba(0, 0, 0, 0.25);
   border: 1px solid rgba(255, 255, 255, 0.28);
@@ -814,12 +836,12 @@ body.obs-mode .stage-card {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 11px;
+  padding: 6px 12px;
   border-radius: 10px;
   background: #1e293b;
   border: 1px solid var(--border-subtle);
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 1.1rem;
+  font-weight: 400;
   color: #e2e8f0;
   cursor: pointer;
   user-select: none;
@@ -835,7 +857,7 @@ body.obs-mode .stage-card {
 .status-message {
   margin: 0;
   min-height: 1.15em;
-  font-size: 0.8rem;
+  font-size: 1.08rem;
   color: #fbbf24;
 }
 
@@ -853,7 +875,8 @@ body.obs-mode .stage-card {
 
 .history-header h3 {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: 1.25rem;
+  font-weight: 400;
 }
 
 .history-count {
@@ -870,7 +893,7 @@ body.obs-mode .stage-card {
 
 .history-placeholder {
   margin: 4px 0;
-  font-size: 0.8rem;
+  font-size: 1.05rem;
   color: var(--text-muted);
 }
 
@@ -879,7 +902,7 @@ body.obs-mode .stage-card {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 10px 5px 6px;
+  padding: 4px 10px 4px 6px;
   border-radius: 9px;
   background: #1e293b;
   border: 1px solid var(--border-subtle);
@@ -899,8 +922,8 @@ body.obs-mode .stage-card {
 }
 
 .history-chip-name {
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: 1.05rem;
+  font-weight: 400;
 }
 
 @media (max-width: 560px) {

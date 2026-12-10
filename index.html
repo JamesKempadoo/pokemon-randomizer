@@ -78,12 +78,17 @@
       <div class="obs-bar-left">
         <span class="obs-dot" aria-hidden="true"></span>
         <span class="obs-bar-title">OBS Overlay</span>
-        <span class="obs-bar-hint">Recommended Browser Source: <code>800×460</code></span>
+        <span class="obs-bar-hint">See-through &amp; auto-resizes to any OBS source size</span>
       </div>
       <div class="obs-bar-actions">
+        <label class="obs-scale-control" for="sizeSlider" title="Resize overlay preview">
+          <span>Size</span>
+          <input type="range" id="sizeSlider" min="50" max="150" value="100" step="5" />
+          <span id="sizeValue">100%</span>
+        </label>
         <select id="bgSelect" class="obs-select" aria-label="Background mode">
+          <option value="transparent">BG: See-Through</option>
           <option value="dark">BG: Dark</option>
-          <option value="transparent">BG: Transparent</option>
           <option value="green">BG: Chroma Green</option>
         </select>
         <button type="button" class="btn btn-secondary btn-xs" id="copyObsUrlBtn">
