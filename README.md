@@ -1,80 +1,61 @@
-# Pokémon Randomizer (Gen 1 — Original 151)
+# Pokémon Randomizer (Gen 1 — Original 151, OBS-Ready & Low Memory)
 
-A visual randomizer web app that spins through Pokémon images from a configurable manifest file (`data/pokemon.json`) or local image folder, lands on a cryptographically fair random selection, and presents the chosen Pokémon alongside its display name and image filename.
+A lightweight, broadcast-ready visual randomizer built for **OBS Studio** and low RAM/disk footprint (< 10 MB total). It visually rotates through Pokémon images from `data/pokemon.json` (or any custom JSON file / local image folder), picks a cryptographically fair random Pokémon, and presents the image alongside its name and filename.
 
-## Features
+## Memory & Footprint Design (< 10 MB)
 
-- **All 151 Original Kanto Pokémon** pre-configured in `data/pokemon.json` (`#001 Bulbasaur` through `#151 Mew`).
-- **Two Visual Rotation Modes**:
-  - **Roulette Reel** — Smoothly decelerating horizontal arcade spinner with a glowing center needle.
-  - **Spotlight Shuffle** — Rapid Pokédex-style image cycling that slows down tick-by-tick before locking onto your pick.
-- **Load From a Specific File or Folder**:
-  - Reads from `data/pokemon.json` by default (with automatic local `images/` detection and official artwork fallback).
-  - Click **Load JSON File** to load any custom `.json` list of images.
-  - Click **Load Image Folder** to pick any folder of images directly from your computer — names are automatically formatted from filenames while displaying the exact image filename.
-- **No Repeats Mode** — Prevents picking the same Pokémon twice until you click **Reset Pool**.
-- **Synthesized Sound FX & Confetti** — Built-in Web Audio ticks and fanfare (toggleable) with zero external audio files.
-- **Recent Picks History** — Click any previous roll to inspect it again.
-- **Zero Dependencies** — Pure HTML, CSS, JavaScript, and built-in Node.js modules.
+- **Tiny repo size**: All code + manifests total **~80 KB**; even downloading all 151 `96×96` PNG sprites locally takes only **~0.5 MB** on disk.
+- **Virtualized 9-tile roulette**: Reuses a fixed pool of **9 DOM tiles** (`~324 KB` decoded image RAM for `96×96` sprites) instead of mounting dozens of images at once.
+- **No `<canvas>` or `backdrop-filter`**: Eliminates multi-megabyte full-screen pixel buffers and GPU blur textures inside OBS CEF.
+- **Bounded lazy `ObjectURL` cache (max 16)**: Loading a local folder only decodes visible images and revokes off-screen blobs automatically.
+- **Zero idle CPU/animations**: Stops all `requestAnimationFrame` work immediately when not spinning.
 
 ## Quick Start
 
-### Option 1: Open directly
-Open `index.html` in any modern browser.
-
-### Option 2: Run the built-in local server
+### Option 1: Run locally (Recommended for OBS Remote Spin)
 ```bash
 npm start
 ```
-Then open `http://localhost:3000`.
+- **Control Dashboard**: `http://localhost:3000`
+- **OBS Browser Source URL**: `http://localhost:3000/?obs=1&controls=0`
+- **Remote Spin Trigger** (Stream Deck / hotkey / browser): `http://localhost:3000/api/spin`
 
-## Using Local Images (`images/`)
+### Option 2: Open directly without Node
+Open `index.html` in a browser (or load it as a **Local File** in OBS Browser Source).
 
-By default, the app checks whether local images exist inside `images/` (e.g., `images/001-bulbasaur.png`) and automatically falls back to official PokéAPI artwork URLs if you haven't downloaded them locally yet.
+## Setting Up in OBS Studio
 
-### Download all 151 Gen 1 PNGs locally (for 100% offline use)
-```bash
-npm run download-images
-```
+1. In OBS, add a **Browser** source.
+2. Set **URL** to:
+   - `http://localhost:3000/?obs=1&controls=0` *(transparent background, no buttons — trigger spins from your dashboard tab or Stream Deck via `/api/spin`)*
+   - Or `http://localhost:3000/?obs=1&autospin=1&controls=0` *(automatically spins every time you show/refresh the source)*
+   - Or `http://localhost:3000/?obs=1` *(keeps the Spin button if you want to right-click → **Interact** in OBS)*
+3. Set **Width** to `800` and **Height** to `460` *(keeping dimensions tight also minimizes OBS browser RAM!)*.
+4. *(Optional)* Enable **Shutdown source when not visible** and **Refresh browser when scene becomes active** for lowest RAM usage when hidden.
 
-### Use your own custom images in `images/`
-1. Place your `.png`, `.jpg`, `.webp`, `.gif`, or `.svg` files inside `images/`.
-2. Run:
-   ```bash
-   npm run sync-images
-   ```
-   This regenerates `data/pokemon.json` and `data/pokemon-data.js` from the contents of `images/`.
+### Supported URL Parameters
 
-## Custom JSON Format
+| Parameter | Values | Purpose |
+| :--- | :--- | :--- |
+| `obs` | `1` | Clean transparent overlay mode (hides header, file loaders, history) |
+| `controls` | `0` | Hides the Spin button & toggles |
+| `autospin` | `1` | Spins automatically as soon as the page loads |
+| `bg` | `transparent`, `green`, `dark` | Background mode (`green` = `#00ff00` chroma key) |
+| `mode` | `roulette`, `spotlight` | Animation style |
+| `sound` | `0` | Mute built-in Web Audio ticks/fanfare |
+| `norepeats` | `1` | Prevent duplicate picks until pool reset |
 
-When using **Load JSON File**, your `.json` file can be either an array of objects or an array of image paths/URLs:
+## Local Images (`images/`)
 
-```json
-[
-  {
-    "id": 25,
-    "name": "Pikachu",
-    "type": "Electric",
-    "filename": "025-pikachu.png",
-    "image": "images/025-pikachu.png"
-  }
-]
-```
+By default, the app uses local images in `images/` if present and falls back to lightweight `96×96` PokéAPI sprites if not downloaded yet.
 
-## Project Structure
-
-```text
-pokemon-randomizer/
-├── index.html                   # App UI
-├── styles.css                   # Theme, roulette & spotlight animations
-├── app.js                       # Randomizer engine, audio FX, custom file/folder loaders
-├── data/
-│   ├── pokemon.json             # Manifest of all 151 Gen 1 Pokémon
-│   └── pokemon-data.js          # file://-compatible JS mirror of pokemon.json
-├── images/                      # Optional local image folder
-├── scripts/
-│   ├── serve.mjs                # Zero-dependency local HTTP server
-│   ├── download-images.mjs      # Downloads all 151 Gen 1 PNGs into images/
-│   └── sync-images.mjs          # Generates data/pokemon.json from images/
-└── package.json
-```
+- **Download all 151 lightweight sprites locally (~0.5 MB total)**:
+  ```bash
+  npm run download-images
+  ```
+- **Use your own images in `images/`**:
+  Drop `.png`, `.jpg`, `.webp`, `.gif`, or `.svg` files into `images/` and run:
+  ```bash
+  npm run sync-images
+  ```
+  You can also load any custom JSON file or folder live via **Load JSON** / **Load Folder** in the dashboard.

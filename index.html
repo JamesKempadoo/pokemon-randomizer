@@ -7,13 +7,12 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
-
-  <div class="app-shell">
-    <header class="topbar">
+  <div class="app-shell" id="appShell">
+    <!-- Top Header (hidden automatically in ?obs=1 mode) -->
+    <header class="topbar" id="topbar">
       <div class="brand">
         <span class="pokeball-icon" aria-hidden="true">
-          <svg viewBox="0 0 64 64" width="36" height="36">
+          <svg viewBox="0 0 64 64" width="32" height="32">
             <circle cx="32" cy="32" r="30" fill="#1e293b" stroke="#f8fafc" stroke-width="3" />
             <path d="M2 32 A30 30 0 0 1 62 32 Z" fill="#ef4444" />
             <path d="M2 32 A30 30 0 0 0 62 32 Z" fill="#f8fafc" />
@@ -24,23 +23,23 @@
         </span>
         <div>
           <h1>Pokémon Randomizer</h1>
-          <p class="subtitle">Original 151 Kanto Edition</p>
+          <p class="subtitle">Original 151 Kanto • OBS-Ready &amp; Low Memory</p>
         </div>
       </div>
 
       <div class="source-controls">
         <div class="source-pill" id="sourceStatus" title="Active image list source">
-          Loading manifest…
+          Loading…
         </div>
         <div class="source-buttons">
-          <button type="button" class="btn btn-secondary btn-sm" id="loadJsonBtn" title="Load a custom JSON file listing images">
-            Load JSON File
+          <button type="button" class="btn btn-secondary btn-sm" id="loadJsonBtn">
+            Load JSON
           </button>
-          <button type="button" class="btn btn-secondary btn-sm" id="loadFolderBtn" title="Load images from a local folder">
-            Load Image Folder
+          <button type="button" class="btn btn-secondary btn-sm" id="loadFolderBtn">
+            Load Folder
           </button>
           <button type="button" class="btn btn-ghost btn-sm hidden" id="resetSourceBtn">
-            Reset to Gen 1
+            Reset 151
           </button>
         </div>
         <input type="file" id="jsonFileInput" accept=".json,application/json" hidden />
@@ -48,9 +47,35 @@
       </div>
     </header>
 
-    <main class="main-grid">
+    <!-- OBS Quick Bar (hidden automatically in ?obs=1 mode) -->
+    <section class="obs-bar" id="obsBar" aria-label="OBS Stream Controls">
+      <div class="obs-bar-left">
+        <span class="obs-dot" aria-hidden="true"></span>
+        <span class="obs-bar-title">OBS Overlay</span>
+        <span class="obs-bar-hint">Recommended Browser Source: <code>800×460</code></span>
+      </div>
+      <div class="obs-bar-actions">
+        <select id="bgSelect" class="obs-select" aria-label="Background mode">
+          <option value="dark">BG: Dark</option>
+          <option value="transparent">BG: Transparent</option>
+          <option value="green">BG: Chroma Green</option>
+        </select>
+        <button type="button" class="btn btn-secondary btn-xs" id="copyObsUrlBtn">
+          Copy OBS URL
+        </button>
+        <button type="button" class="btn btn-secondary btn-xs" id="openObsBtn">
+          Open OBS View
+        </button>
+        <button type="button" class="btn btn-primary btn-xs hidden" id="remoteSpinBtn" title="Trigger spin on connected OBS Browser Source">
+          Trigger OBS Spin
+        </button>
+      </div>
+    </section>
+
+    <!-- Main Overlay Container (this is the ONLY block rendered in ?obs=1 mode) -->
+    <main class="overlay-widget" id="overlayWidget">
       <section class="stage-card">
-        <div class="stage-header">
+        <div class="stage-header" id="stageHeader">
           <div class="mode-tabs" role="tablist" aria-label="Animation Mode">
             <button type="button" class="mode-tab active" data-mode="roulette" role="tab" aria-selected="true">
               Roulette Reel
@@ -61,14 +86,14 @@
           </div>
 
           <div class="stage-meta">
-            <span class="pool-badge" id="poolBadge">151 / 151 in pool</span>
+            <span class="pool-badge" id="poolBadge">151 / 151 left</span>
             <button type="button" class="btn btn-ghost btn-xs hidden" id="resetPoolBtn">
               Reset Pool
             </button>
           </div>
         </div>
 
-        <!-- Roulette Reel Stage -->
+        <!-- Virtualized 9-Tile Roulette Reel -->
         <div class="roulette-stage" id="rouletteStage">
           <div class="roulette-pointer top" aria-hidden="true"></div>
           <div class="roulette-centerline" aria-hidden="true"></div>
@@ -82,14 +107,38 @@
         <div class="spotlight-stage hidden" id="spotlightStage">
           <div class="spotlight-ring" id="spotlightRing">
             <div class="spotlight-inner">
-              <img id="spotlightImg" class="spotlight-img" alt="Cycling Pokémon preview" />
-              <div class="spotlight-label" id="spotlightLabel">Ready to spin</div>
+              <img id="spotlightImg" class="spotlight-img sprite-crisp" alt="Cycling Pokémon" />
+              <div class="spotlight-label" id="spotlightLabel">Ready</div>
             </div>
           </div>
         </div>
 
-        <!-- Controls -->
-        <div class="controls-bar">
+        <!-- Winner Broadcast Banner (compact, always crisp on OBS) -->
+        <div class="winner-banner" id="winnerBanner" aria-live="polite">
+          <div class="winner-empty" id="winnerEmpty">
+            <span class="winner-empty-icon" aria-hidden="true">?</span>
+            <span class="winner-empty-text">Press <strong>Spin</strong> or <kbd>Space</kbd> to choose a Pokémon</span>
+          </div>
+
+          <div class="winner-content hidden" id="winnerContent">
+            <div class="winner-sprite-box">
+              <div class="winner-ring-pulse" id="winnerRingPulse" aria-hidden="true"></div>
+              <img id="resultImg" class="result-img sprite-crisp" alt="" />
+            </div>
+
+            <div class="winner-info">
+              <div class="winner-badges">
+                <span class="dex-badge" id="resultDex">#001</span>
+                <span class="type-badge" id="resultType">Grass</span>
+              </div>
+              <h2 class="result-name" id="resultName">Bulbasaur</h2>
+              <div class="result-filename" id="resultFilename">001-bulbasaur.png</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controls (hidden when ?controls=0 in OBS) -->
+        <div class="controls-bar" id="controlsBar">
           <button type="button" class="btn btn-primary btn-spin" id="spinBtn">
             <span class="spin-btn-label">Pick Random Pokémon</span>
             <kbd class="kbd-hint">Space</kbd>
@@ -103,44 +152,20 @@
 
             <label class="toggle-chip" for="soundToggle">
               <input type="checkbox" id="soundToggle" checked />
-              <span>Sound FX</span>
+              <span>Sound</span>
             </label>
           </div>
         </div>
 
         <p class="status-message" id="statusMessage" role="status" aria-live="polite"></p>
       </section>
-
-      <!-- Winner Reveal Card -->
-      <section class="result-card" id="resultCard" aria-live="polite">
-        <div class="result-empty" id="resultEmpty">
-          <div class="empty-ball" aria-hidden="true">?</div>
-          <h2>Who's That Pokémon?</h2>
-          <p>Hit <strong>Pick Random Pokémon</strong> (or press <kbd>Space</kbd>) to spin through the images and reveal your pick.</p>
-        </div>
-
-        <div class="result-content hidden" id="resultContent">
-          <div class="result-badges">
-            <span class="dex-badge" id="resultDex">#001</span>
-            <span class="type-badge" id="resultType">Grass</span>
-          </div>
-
-          <div class="result-artwork-wrap" id="resultArtworkWrap">
-            <div class="artwork-glow" id="artworkGlow"></div>
-            <img id="resultImg" class="result-img" alt="" />
-          </div>
-
-          <h2 class="result-name" id="resultName">Bulbasaur</h2>
-          <div class="result-filename" id="resultFilename">001-bulbasaur.png</div>
-        </div>
-      </section>
     </main>
 
-    <!-- History Section -->
-    <section class="history-card">
+    <!-- Lightweight Recent Picks (hidden automatically in ?obs=1 mode) -->
+    <section class="history-card" id="historyCard">
       <div class="history-header">
         <h3>Recent Picks <span class="history-count" id="historyCount">(0)</span></h3>
-        <button type="button" class="btn btn-ghost btn-xs hidden" id="clearHistoryBtn">Clear History</button>
+        <button type="button" class="btn btn-ghost btn-xs hidden" id="clearHistoryBtn">Clear</button>
       </div>
       <div class="history-strip" id="historyStrip">
         <p class="history-placeholder">Your rolled Pokémon will appear here.</p>

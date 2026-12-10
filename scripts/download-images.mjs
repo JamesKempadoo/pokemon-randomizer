@@ -14,12 +14,13 @@ async function downloadAll() {
 
   await fs.mkdir(IMAGES_DIR, { recursive: true });
 
-  console.log(`Downloading ${pokemonList.length} Pokémon images into images/...`);
+  console.log(`Downloading ${pokemonList.length} lightweight 96x96 Pokémon sprites into images/...`);
 
   const concurrency = 8;
   let completed = 0;
   let skipped = 0;
   let failed = 0;
+  let totalBytes = 0;
 
   async function worker(queue) {
     while (queue.length > 0) {
@@ -27,7 +28,8 @@ async function downloadAll() {
       const targetPath = path.join(ROOT_DIR, entry.image);
 
       try {
-        await fs.access(targetPath);
+        const stat = await fs.stat(targetPath);
+        totalBytes += stat.size;
         skipped++;
         completed++;
         continue;
@@ -48,6 +50,7 @@ async function downloadAll() {
         }
         const buffer = Buffer.from(await res.arrayBuffer());
         await fs.writeFile(targetPath, buffer);
+        totalBytes += buffer.length;
         completed++;
         process.stdout.write(`\rProgress: ${completed}/${pokemonList.length} (skipped: ${skipped}, failed: ${failed})`);
       } catch (err) {
@@ -62,7 +65,8 @@ async function downloadAll() {
   const workers = Array.from({ length: concurrency }, () => worker(queue));
   await Promise.all(workers);
 
-  console.log(`\nDone! Saved in images/ (total: ${pokemonList.length}, skipped: ${skipped}, failed: ${failed}).`);
+  const mb = (totalBytes / (1024 * 1024)).toFixed(2);
+  console.log(`\nDone! ${pokemonList.length} sprites in images/ (${mb} MB total, skipped: ${skipped}, failed: ${failed}).`);
 }
 
 downloadAll().catch((err) => {

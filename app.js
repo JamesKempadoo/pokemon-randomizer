@@ -20,15 +20,30 @@
   };
 
   const IMAGE_EXT_REGEX = /\.(png|jpe?g|webp|gif|svg|avif)$/i;
+  const TILE_POOL_SIZE = 9; // Fixed recycled DOM pool -> minimal RAM/VRAM
+  const MAX_HISTORY = 12;
+  const MAX_OBJECT_URL_CACHE = 16;
+
+  const params = new URLSearchParams(window.location.search);
+  const isObsMode = params.get('obs') === '1' || params.get('obs') === 'true';
+  const hideControls = params.get('controls') === '0';
+  const autoSpin = params.get('autospin') === '1' || params.get('autospin') === 'true';
+  const initialBg = params.get('bg') || (isObsMode ? 'transparent' : 'dark');
+  const initialMode = params.get('mode') === 'spotlight' ? 'spotlight' : 'roulette';
+  const initialSound = params.get('sound') !== '0';
+  const initialNoRepeats = params.get('norepeats') === '1';
 
   const dom = {
-    confettiCanvas: document.getElementById('confettiCanvas'),
     sourceStatus: document.getElementById('sourceStatus'),
     loadJsonBtn: document.getElementById('loadJsonBtn'),
     loadFolderBtn: document.getElementById('loadFolderBtn'),
     resetSourceBtn: document.getElementById('resetSourceBtn'),
     jsonFileInput: document.getElementById('jsonFileInput'),
     folderInput: document.getElementById('folderInput'),
+    bgSelect: document.getElementById('bgSelect'),
+    copyObsUrlBtn: document.getElementById('copyObsUrlBtn'),
+    openObsBtn: document.getElementById('openObsBtn'),
+    remoteSpinBtn: document.getElementById('remoteSpinBtn'),
     modeTabs: Array.from(document.querySelectorAll('.mode-tab')),
     poolBadge: document.getElementById('poolBadge'),
     resetPoolBtn: document.getElementById('resetPoolBtn'),
@@ -39,20 +54,20 @@
     spotlightRing: document.getElementById('spotlightRing'),
     spotlightImg: document.getElementById('spotlightImg'),
     spotlightLabel: document.getElementById('spotlightLabel'),
+    winnerBanner: document.getElementById('winnerBanner'),
+    winnerEmpty: document.getElementById('winnerEmpty'),
+    winnerContent: document.getElementById('winnerContent'),
+    winnerRingPulse: document.getElementById('winnerRingPulse'),
+    resultDex: document.getElementById('resultDex'),
+    resultType: document.getElementById('resultType'),
+    resultImg: document.getElementById('resultImg'),
+    resultName: document.getElementById('resultName'),
+    resultFilename: document.getElementById('resultFilename'),
     spinBtn: document.getElementById('spinBtn'),
     spinBtnLabel: document.querySelector('.spin-btn-label'),
     noRepeatsToggle: document.getElementById('noRepeatsToggle'),
     soundToggle: document.getElementById('soundToggle'),
     statusMessage: document.getElementById('statusMessage'),
-    resultCard: document.getElementById('resultCard'),
-    resultEmpty: document.getElementById('resultEmpty'),
-    resultContent: document.getElementById('resultContent'),
-    resultDex: document.getElementById('resultDex'),
-    resultType: document.getElementById('resultType'),
-    artworkGlow: document.getElementById('artworkGlow'),
-    resultImg: document.getElementById('resultImg'),
-    resultName: document.getElementById('resultName'),
-    resultFilename: document.getElementById('resultFilename'),
     historyCount: document.getElementById('historyCount'),
     clearHistoryBtn: document.getElementById('clearHistoryBtn'),
     historyStrip: document.getElementById('historyStrip')
@@ -62,20 +77,23 @@
     allItems: [],
     usedKeys: new Set(),
     history: [],
-    mode: 'roulette',
+    mode: initialMode,
     isSpinning: false,
     preferLocalImages: false,
     sourceLabel: 'data/pokemon.json',
     isCustomSource: false,
-    objectUrls: [],
+    isPixelSprite: true,
+    pinnedWinnerKey: null,
+    objectUrlCache: new Map(), // key -> blob URL (LRU bounded)
+    tilePool: [],
+    stripItems: [],
+    currentScrollX: 0,
     audioCtx: null,
     activeAnimFrame: null,
     activeTimeout: null,
-    confettiFrame: null,
-    confettiParticles: []
+    eventSource: null
   };
 
-  // Cryptographically uniform random integer in [0, max)
   function randomInt(max) {
     if (max <= 1) return 0;
     const array = new Uint32Array(1);
@@ -116,19 +134,12 @@
     const label = String(item.name || 'Pokemon').replace(/[<>&"']/g, '');
     const dex = item.id ? `#${String(item.id).padStart(3, '0')}` : '';
     const accent = TYPE_COLORS[item.type] || '#ef4444';
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220">
-      <defs>
-        <radialGradient id="g" cx="50%" cy="40%" r="60%">
-          <stop offset="0%" stop-color="${accent}" stop-opacity="0.35"/>
-          <stop offset="100%" stop-color="#0f172a" stop-opacity="0.95"/>
-        </radialGradient>
-      </defs>
-      <circle cx="110" cy="110" r="96" fill="url(#g)" stroke="${accent}" stroke-width="4"/>
-      <path d="M14 110 A96 96 0 0 1 206 110" fill="${accent}" fill-opacity="0.22"/>
-      <line x1="16" y1="110" x2="204" y2="110" stroke="#334155" stroke-width="6"/>
-      <circle cx="110" cy="110" r="22" fill="#0f172a" stroke="#e2e8f0" stroke-width="5"/>
-      <text x="110" y="74" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, sans-serif" font-size="18" font-weight="700">${dex}</text>
-      <text x="110" y="162" text-anchor="middle" fill="#f8fafc" font-family="Segoe UI, sans-serif" font-size="18" font-weight="700">${label}</text>
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+      <circle cx="48" cy="48" r="44" fill="#0f172a" stroke="${accent}" stroke-width="3"/>
+      <line x1="6" y1="48" x2="90" y2="48" stroke="#334155" stroke-width="3"/>
+      <circle cx="48" cy="48" r="10" fill="#0f172a" stroke="#e2e8f0" stroke-width="2.5"/>
+      <text x="48" y="30" text-anchor="middle" fill="#cbd5e1" font-family="sans-serif" font-size="11" font-weight="700">${dex}</text>
+      <text x="48" y="75" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="10" font-weight="700">${label}</text>
     </svg>`;
     return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   }
@@ -144,7 +155,7 @@
         filename,
         image: raw,
         fallbackUrl: '',
-        isObjectUrl: false
+        file: null
       };
     }
 
@@ -162,12 +173,43 @@
       filename,
       image,
       fallbackUrl,
-      isObjectUrl: Boolean(raw.isObjectUrl)
+      file: raw.file || null
     };
   }
 
+  // Lazy LRU ObjectURL cache so large local folders stay low-RAM
+  function getLazyObjectUrl(item) {
+    if (!item.file) return '';
+    if (state.objectUrlCache.has(item.key)) {
+      const existing = state.objectUrlCache.get(item.key);
+      state.objectUrlCache.delete(item.key);
+      state.objectUrlCache.set(item.key, existing);
+      return existing;
+    }
+
+    const url = URL.createObjectURL(item.file);
+    state.objectUrlCache.set(item.key, url);
+
+    if (state.objectUrlCache.size > MAX_OBJECT_URL_CACHE) {
+      for (const [oldKey, oldUrl] of state.objectUrlCache) {
+        if (oldKey === state.pinnedWinnerKey) continue;
+        URL.revokeObjectURL(oldUrl);
+        state.objectUrlCache.delete(oldKey);
+        if (state.objectUrlCache.size <= MAX_OBJECT_URL_CACHE) break;
+      }
+    }
+    return url;
+  }
+
+  function clearObjectUrlCache() {
+    for (const url of state.objectUrlCache.values()) {
+      URL.revokeObjectURL(url);
+    }
+    state.objectUrlCache.clear();
+  }
+
   function resolveImageSrc(item) {
-    if (item.isObjectUrl) return item.image;
+    if (item.file) return getLazyObjectUrl(item);
     if (state.preferLocalImages && item.image) return item.image;
     if (item.fallbackUrl) return item.fallbackUrl;
     if (item.image) return item.image;
@@ -176,8 +218,9 @@
 
   function bindImageWithFallback(imgEl, item) {
     const primary = resolveImageSrc(item);
-    const secondary = primary === item.image ? item.fallbackUrl : item.image;
+    const secondary = !item.file && primary === item.image ? item.fallbackUrl : item.image;
 
+    imgEl.classList.toggle('sprite-crisp', state.isPixelSprite);
     imgEl.dataset.fallbackStage = '0';
     imgEl.onerror = () => {
       const stage = imgEl.dataset.fallbackStage;
@@ -189,7 +232,9 @@
         imgEl.src = buildSvgPlaceholder(item);
       }
     };
-    imgEl.src = primary;
+    if (imgEl.getAttribute('src') !== primary) {
+      imgEl.src = primary;
+    }
   }
 
   function probeImage(url) {
@@ -199,7 +244,7 @@
         return;
       }
       const img = new Image();
-      const timer = setTimeout(() => resolve(false), 1800);
+      const timer = setTimeout(() => resolve(false), 1200);
       img.onload = () => {
         clearTimeout(timer);
         resolve(true);
@@ -212,35 +257,28 @@
     });
   }
 
-  function preloadItems(items) {
-    return Promise.all(
-      items.map(
-        (item) =>
-          new Promise((resolve) => {
-            const img = new Image();
-            const timer = setTimeout(resolve, 650);
-            img.onload = () => {
-              clearTimeout(timer);
-              resolve();
-            };
-            img.onerror = () => {
-              clearTimeout(timer);
-              resolve();
-            };
-            img.src = resolveImageSrc(item);
-          })
-      )
-    );
+  function preloadSingle(item) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      const timer = setTimeout(resolve, 500);
+      img.onload = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      img.onerror = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      img.src = resolveImageSrc(item);
+    });
   }
 
-  // Synthesized Web Audio FX
+  // Synthesized Web Audio FX (0 external assets)
   function ensureAudioContext() {
     if (!dom.soundToggle.checked) return null;
     if (!state.audioCtx) {
       const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (Ctx) {
-        state.audioCtx = new Ctx();
-      }
+      if (Ctx) state.audioCtx = new Ctx();
     }
     if (state.audioCtx && state.audioCtx.state === 'suspended') {
       state.audioCtx.resume().catch(() => {});
@@ -256,17 +294,17 @@
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'triangle';
-    const baseFreq = 720 - progress * 260;
+    const baseFreq = 700 - progress * 240;
     osc.frequency.setValueAtTime(baseFreq, now);
-    osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.55, now + 0.032);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.55, now + 0.03);
 
-    gain.gain.setValueAtTime(0.08, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.036);
+    gain.gain.setValueAtTime(0.07, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.034);
 
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.04);
+    osc.stop(now + 0.036);
   }
 
   function playWinSound() {
@@ -278,190 +316,176 @@
     notes.forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      const t = start + idx * 0.075;
+      const t = start + idx * 0.07;
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, t);
 
       gain.gain.setValueAtTime(0.001, t);
-      gain.gain.linearRampToValueAtTime(0.11, t + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+      gain.gain.linearRampToValueAtTime(0.1, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
 
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(t);
-      osc.stop(t + 0.36);
+      osc.stop(t + 0.32);
     });
-  }
-
-  // Confetti burst
-  function launchConfetti(accentColor) {
-    const canvas = dom.confettiCanvas;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-
-    const palette = [accentColor || '#ef4444', '#facc15', '#38bdf8', '#f8fafc', '#22c55e'];
-    const originX = canvas.width * 0.5;
-    const originY = Math.min(canvas.height * 0.42, 340);
-
-    state.confettiParticles = Array.from({ length: 72 }, () => {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = 4 + Math.random() * 10;
-      return {
-        x: originX,
-        y: originY,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 4,
-        size: 5 + Math.random() * 6,
-        color: palette[Math.floor(Math.random() * palette.length)],
-        rotation: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 0.25,
-        alpha: 1
-      };
-    });
-
-    if (state.confettiFrame) {
-      cancelAnimationFrame(state.confettiFrame);
-    }
-
-    function step() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      let alive = 0;
-
-      for (const p of state.confettiParticles) {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += 0.28;
-        p.vx *= 0.99;
-        p.rotation += p.vRot;
-        p.alpha -= 0.013;
-
-        if (p.alpha > 0.02) {
-          alive++;
-          ctx.save();
-          ctx.globalAlpha = Math.max(0, p.alpha);
-          ctx.translate(p.x, p.y);
-          ctx.rotate(p.rotation);
-          ctx.fillStyle = p.color;
-          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
-          ctx.restore();
-        }
-      }
-
-      if (alive > 0) {
-        state.confettiFrame = requestAnimationFrame(step);
-      } else {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        state.confettiFrame = null;
-      }
-    }
-
-    state.confettiFrame = requestAnimationFrame(step);
   }
 
   function setStatus(msg) {
-    dom.statusMessage.textContent = msg || '';
+    if (dom.statusMessage) {
+      dom.statusMessage.textContent = msg || '';
+    }
+  }
+
+  function applyBackground(bg) {
+    document.body.classList.remove('bg-transparent', 'bg-green');
+    if (bg === 'transparent') {
+      document.body.classList.add('bg-transparent');
+    } else if (bg === 'green') {
+      document.body.classList.add('bg-green');
+    }
+    if (dom.bgSelect) {
+      dom.bgSelect.value = bg === 'green' || bg === 'transparent' ? bg : 'dark';
+    }
   }
 
   function getAvailablePool() {
-    if (!dom.noRepeatsToggle.checked) {
-      return state.allItems;
-    }
+    if (!dom.noRepeatsToggle.checked) return state.allItems;
     return state.allItems.filter((item) => !state.usedKeys.has(item.key));
   }
 
   function updatePoolBadge() {
     const total = state.allItems.length;
     const remaining = getAvailablePool().length;
-    dom.poolBadge.textContent = `${remaining} / ${total} in pool`;
+    dom.poolBadge.textContent = `${remaining} / ${total} left`;
     dom.resetPoolBtn.classList.toggle('hidden', state.usedKeys.size === 0);
   }
 
   function updateSourceDisplay() {
     const count = state.allItems.length;
-    const suffix = state.preferLocalImages && !state.isCustomSource ? ' • local images' : '';
-    dom.sourceStatus.textContent = `Source: ${state.sourceLabel} (${count}${suffix})`;
+    const suffix = state.preferLocalImages && !state.isCustomSource ? ' • local' : '';
+    dom.sourceStatus.textContent = `${state.sourceLabel} (${count}${suffix})`;
     dom.resetSourceBtn.classList.toggle('hidden', !state.isCustomSource);
     updatePoolBadge();
   }
 
-  function createReelTile(item) {
-    const tile = document.createElement('div');
-    tile.className = 'reel-tile';
-    const accent = TYPE_COLORS[item.type] || '#ef4444';
-    tile.style.setProperty('--tile-accent', accent);
+  // Create fixed 9-tile recycled DOM pool ONCE
+  function initTilePool() {
+    if (state.tilePool.length > 0) return;
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < TILE_POOL_SIZE; i++) {
+      const el = document.createElement('div');
+      el.className = 'reel-tile';
 
-    const idEl = document.createElement('span');
-    idEl.className = 'reel-tile-id';
-    idEl.textContent = `#${String(item.id).padStart(3, '0')}`;
+      const idEl = document.createElement('span');
+      idEl.className = 'reel-tile-id';
 
-    const img = document.createElement('img');
-    img.className = 'reel-tile-img';
-    img.alt = item.name;
-    img.decoding = 'async';
-    bindImageWithFallback(img, item);
+      const imgEl = document.createElement('img');
+      imgEl.className = 'reel-tile-img sprite-crisp';
+      imgEl.decoding = 'async';
 
-    const nameEl = document.createElement('span');
-    nameEl.className = 'reel-tile-name';
-    nameEl.textContent = item.name;
+      const nameEl = document.createElement('span');
+      nameEl.className = 'reel-tile-name';
 
-    tile.append(idEl, img, nameEl);
-    return tile;
+      el.append(idEl, imgEl, nameEl);
+      frag.appendChild(el);
+      state.tilePool.push({ el, idEl, imgEl, nameEl, assignedSlot: -1 });
+    }
+    dom.rouletteTrack.appendChild(frag);
+  }
+
+  function getTileMetrics() {
+    const rootStyle = getComputedStyle(document.documentElement);
+    const tileWidth = parseFloat(rootStyle.getPropertyValue('--tile-width')) || 132;
+    const gap = parseFloat(rootStyle.getPropertyValue('--tile-gap')) || 12;
+    return { tileWidth, gap, step: tileWidth + gap };
+  }
+
+  // Render only the ~9 slots around currentScrollX using the recycled pool
+  function renderVirtualReel(scrollX, highlightSlot = -1) {
+    state.currentScrollX = scrollX;
+    const { step } = getTileMetrics();
+    const total = state.stripItems.length;
+    if (total === 0) return;
+
+    const firstSlot = Math.max(0, Math.floor(scrollX / step) - 1);
+    const usedPoolIndices = new Set();
+
+    for (let k = 0; k < TILE_POOL_SIZE; k++) {
+      const slot = firstSlot + k;
+      if (slot >= total) break;
+
+      const poolIdx = slot % TILE_POOL_SIZE;
+      usedPoolIndices.add(poolIdx);
+      const node = state.tilePool[poolIdx];
+      const item = state.stripItems[slot];
+
+      if (node.assignedSlot !== slot) {
+        node.assignedSlot = slot;
+        node.idEl.textContent = `#${String(item.id).padStart(3, '0')}`;
+        node.nameEl.textContent = item.name;
+        node.imgEl.alt = item.name;
+        bindImageWithFallback(node.imgEl, item);
+      }
+
+      const x = slot * step - scrollX;
+      node.el.style.display = '';
+      node.el.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
+      node.el.classList.toggle('winner', slot === highlightSlot);
+    }
+
+    // Hide any unused pool nodes (when strip is short)
+    for (let i = 0; i < TILE_POOL_SIZE; i++) {
+      if (!usedPoolIndices.has(i)) {
+        state.tilePool[i].el.style.display = 'none';
+      }
+    }
   }
 
   function renderInitialStage() {
-    dom.rouletteTrack.innerHTML = '';
-    dom.rouletteTrack.style.transform = 'translate3d(0, 0, 0)';
-
+    initTilePool();
     if (state.allItems.length === 0) return;
 
-    const previewCount = Math.min(14, Math.max(9, state.allItems.length));
-    const fragment = document.createDocumentFragment();
-    for (let i = 0; i < previewCount; i++) {
-      const item = state.allItems[randomInt(state.allItems.length)];
-      fragment.appendChild(createReelTile(item));
-    }
-    dom.rouletteTrack.appendChild(fragment);
-
-    // Center the initial preview strip
-    requestAnimationFrame(() => {
-      const { tileWidth, gap } = measureTileMetrics();
-      const step = tileWidth + gap;
-      const centerIdx = Math.floor(previewCount / 2);
-      const viewportWidth = dom.rouletteViewport.clientWidth;
-      const offset = -(centerIdx * step + tileWidth / 2 - viewportWidth / 2);
-      dom.rouletteTrack.style.transform = `translate3d(${offset}px, 0, 0)`;
+    // Reset pool assignments so images refresh cleanly
+    state.tilePool.forEach((n) => {
+      n.assignedSlot = -1;
     });
 
-    // Initialize spotlight preview
+    const previewCount = Math.min(12, Math.max(9, state.allItems.length));
+    state.stripItems = Array.from({ length: previewCount }, () => {
+      return state.allItems[randomInt(state.allItems.length)];
+    });
+
+    const { tileWidth, step } = getTileMetrics();
+    const viewportWidth = dom.rouletteViewport.clientWidth || 760;
+    const centerSlot = Math.floor(previewCount / 2);
+    const centerScrollX = centerSlot * step + tileWidth / 2 - viewportWidth / 2;
+    renderVirtualReel(centerScrollX, -1);
+
     const sample = state.allItems[randomInt(state.allItems.length)];
     bindImageWithFallback(dom.spotlightImg, sample);
     dom.spotlightImg.alt = sample.name;
-    dom.spotlightLabel.textContent = 'Ready to spin';
-    dom.spotlightRing.classList.remove('spinning', 'locked');
-  }
-
-  function measureTileMetrics() {
-    const firstTile = dom.rouletteTrack.querySelector('.reel-tile');
-    const style = getComputedStyle(dom.rouletteTrack);
-    const gap = parseFloat(style.columnGap || style.gap) || 14;
-    const tileWidth = firstTile ? firstTile.getBoundingClientRect().width : 156;
-    return { tileWidth, gap };
+    dom.spotlightLabel.textContent = 'Ready';
+    dom.spotlightRing.classList.remove('locked');
   }
 
   function presentWinner(item, { celebrate = true } = {}) {
+    state.pinnedWinnerKey = item.key;
     const accent = TYPE_COLORS[item.type] || '#ef4444';
-    dom.resultCard.style.setProperty('--accent-color', accent);
+    dom.winnerBanner.style.setProperty('--accent-color', accent);
 
-    dom.resultEmpty.classList.add('hidden');
-    dom.resultContent.classList.remove('hidden');
+    dom.winnerEmpty.classList.add('hidden');
+    dom.winnerContent.classList.remove('hidden');
 
-    // Retrigger pop animation
-    dom.resultContent.classList.remove('reveal-pop');
-    void dom.resultContent.offsetWidth;
-    dom.resultContent.classList.add('reveal-pop');
+    dom.winnerContent.classList.remove('reveal-pop');
+    void dom.winnerContent.offsetWidth;
+    dom.winnerContent.classList.add('reveal-pop');
+
+    if (celebrate && dom.winnerRingPulse) {
+      dom.winnerRingPulse.classList.remove('burst');
+      void dom.winnerRingPulse.offsetWidth;
+      dom.winnerRingPulse.classList.add('burst');
+    }
 
     dom.resultDex.textContent = `#${String(item.id).padStart(3, '0')}`;
     if (item.type) {
@@ -479,55 +503,43 @@
 
     if (celebrate) {
       playWinSound();
-      launchConfetti(accent);
     }
   }
 
   function renderHistory() {
+    if (isObsMode) return;
     dom.historyCount.textContent = `(${state.history.length})`;
     dom.clearHistoryBtn.classList.toggle('hidden', state.history.length === 0);
     dom.historyStrip.innerHTML = '';
 
     if (state.history.length === 0) {
-      const placeholder = document.createElement('p');
-      placeholder.className = 'history-placeholder';
-      placeholder.textContent = 'Your rolled Pokémon will appear here.';
-      dom.historyStrip.appendChild(placeholder);
+      const p = document.createElement('p');
+      p.className = 'history-placeholder';
+      p.textContent = 'Your rolled Pokémon will appear here.';
+      dom.historyStrip.appendChild(p);
       return;
     }
 
-    const fragment = document.createDocumentFragment();
-    state.history.forEach((entry, idx) => {
+    const frag = document.createDocumentFragment();
+    state.history.forEach((entry) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'history-chip';
-      btn.title = `Show ${entry.item.name} (${entry.item.filename})`;
+      btn.title = `${entry.item.name} (${entry.item.filename})`;
 
       const img = document.createElement('img');
       img.alt = entry.item.name;
       bindImageWithFallback(img, entry.item);
 
-      const textWrap = document.createElement('span');
-      textWrap.className = 'history-chip-text';
-
       const nameSpan = document.createElement('span');
       nameSpan.className = 'history-chip-name';
-      nameSpan.textContent = entry.item.name;
+      nameSpan.textContent = `#${String(entry.item.id).padStart(3, '0')} ${entry.item.name}`;
 
-      const subSpan = document.createElement('span');
-      subSpan.className = 'history-chip-sub';
-      subSpan.textContent = `#${String(entry.item.id).padStart(3, '0')} • Roll ${state.history.length - idx}`;
-
-      textWrap.append(nameSpan, subSpan);
-      btn.append(img, textWrap);
-      btn.addEventListener('click', () => {
-        presentWinner(entry.item, { celebrate: false });
-      });
-
-      fragment.appendChild(btn);
+      btn.append(img, nameSpan);
+      btn.addEventListener('click', () => presentWinner(entry.item, { celebrate: false }));
+      frag.appendChild(btn);
     });
-
-    dom.historyStrip.appendChild(fragment);
+    dom.historyStrip.appendChild(frag);
   }
 
   function finishSpin(winner) {
@@ -539,72 +551,68 @@
       state.usedKeys.add(winner.key);
     }
 
-    state.history.unshift({ item: winner, pickedAt: Date.now() });
-    if (state.history.length > 50) {
-      state.history.length = 50;
+    if (!isObsMode) {
+      state.history.unshift({ item: winner, pickedAt: Date.now() });
+      if (state.history.length > MAX_HISTORY) {
+        state.history.length = MAX_HISTORY;
+      }
+      renderHistory();
     }
 
     updatePoolBadge();
-    renderHistory();
     presentWinner(winner, { celebrate: true });
     setStatus(`Selected #${String(winner.id).padStart(3, '0')} ${winner.name} (${winner.filename})`);
   }
 
   async function runRouletteSpin(winner, pool) {
-    const totalTiles = 64;
-    const winnerIndex = 52;
-    const stripItems = [];
+    const totalSlots = 58;
+    const winnerSlot = 48;
+    const strip = new Array(totalSlots);
 
-    for (let i = 0; i < totalTiles; i++) {
-      if (i === winnerIndex) {
-        stripItems.push(winner);
+    for (let i = 0; i < totalSlots; i++) {
+      if (i === winnerSlot) {
+        strip[i] = winner;
       } else {
-        // Avoid identical consecutive tiles when pool has > 1 items
         let candidate = pool[randomInt(pool.length)];
-        if (pool.length > 1 && i > 0 && candidate.key === stripItems[i - 1].key) {
+        if (pool.length > 1 && i > 0 && candidate.key === strip[i - 1].key) {
           candidate = pool[(pool.indexOf(candidate) + 1) % pool.length];
         }
-        stripItems.push(candidate);
+        strip[i] = candidate;
       }
     }
 
-    // Preload winner and nearby tiles so the landing area is always crisp
-    await preloadItems(stripItems.slice(Math.max(0, winnerIndex - 4), winnerIndex + 5));
+    // Only preload the single winner sprite (~36 KB)
+    await preloadSingle(winner);
 
-    dom.rouletteTrack.innerHTML = '';
-    const fragment = document.createDocumentFragment();
-    stripItems.forEach((item) => fragment.appendChild(createReelTile(item)));
-    dom.rouletteTrack.appendChild(fragment);
+    state.stripItems = strip;
+    state.tilePool.forEach((n) => {
+      n.assignedSlot = -1;
+    });
 
-    const { tileWidth, gap } = measureTileMetrics();
-    const step = tileWidth + gap;
-    const viewportWidth = dom.rouletteViewport.clientWidth;
+    const { tileWidth, step } = getTileMetrics();
+    const viewportWidth = dom.rouletteViewport.clientWidth || 760;
 
-    const startX = -(2 * step + tileWidth / 2 - viewportWidth / 2);
-    // Natural slight variance inside the winning card (within +/- 28% of card width)
-    const jitter = (Math.random() - 0.5) * tileWidth * 0.52;
-    const targetX = -(winnerIndex * step + tileWidth / 2 + jitter - viewportWidth / 2);
+    const startScrollX = 2 * step + tileWidth / 2 - viewportWidth / 2;
+    const jitter = (Math.random() - 0.5) * tileWidth * 0.48;
+    const targetScrollX = winnerSlot * step + tileWidth / 2 + jitter - viewportWidth / 2;
 
-    dom.rouletteTrack.style.transform = `translate3d(${startX}px, 0, 0)`;
+    renderVirtualReel(startScrollX, -1);
 
-    const duration = 4300;
+    const duration = 3900;
     const startTime = performance.now();
-    let lastPassedIndex = -1;
+    let lastPassedSlot = -1;
 
     function animate(now) {
       const elapsed = now - startTime;
       const t = Math.min(1, elapsed / duration);
-      // Smooth quintic-like ease-out deceleration
-      const eased = 1 - Math.pow(1 - t, 4.35);
-      const currentX = startX + (targetX - startX) * eased;
+      const eased = 1 - Math.pow(1 - t, 4.2);
+      const scrollX = startScrollX + (targetScrollX - startScrollX) * eased;
 
-      dom.rouletteTrack.style.transform = `translate3d(${currentX}px, 0, 0)`;
+      renderVirtualReel(scrollX, t >= 1 ? winnerSlot : -1);
 
-      // Determine which tile is currently under the center line for tick sound
-      const centerPosInTrack = -currentX + viewportWidth / 2;
-      const currentIdx = Math.floor(centerPosInTrack / step);
-      if (currentIdx !== lastPassedIndex) {
-        lastPassedIndex = currentIdx;
+      const centerSlot = Math.floor((scrollX + viewportWidth / 2) / step);
+      if (centerSlot !== lastPassedSlot) {
+        lastPassedSlot = centerSlot;
         playTickSound(t);
       }
 
@@ -612,10 +620,6 @@
         state.activeAnimFrame = requestAnimationFrame(animate);
       } else {
         state.activeAnimFrame = null;
-        const tiles = dom.rouletteTrack.querySelectorAll('.reel-tile');
-        if (tiles[winnerIndex]) {
-          tiles[winnerIndex].classList.add('winner');
-        }
         finishSpin(winner);
       }
     }
@@ -624,14 +628,12 @@
   }
 
   async function runSpotlightSpin(winner, pool) {
-    await preloadItems([winner]);
-
+    await preloadSingle(winner);
     dom.spotlightRing.classList.remove('locked');
-    dom.spotlightRing.classList.add('spinning');
 
-    const totalSteps = 30;
+    const totalSteps = 26;
     let currentStep = 0;
-    let lastItemKey = '';
+    let lastKey = '';
 
     function nextTick() {
       currentStep++;
@@ -643,30 +645,27 @@
         chosen = winner;
       } else {
         chosen = pool[randomInt(pool.length)];
-        if (pool.length > 1 && chosen.key === lastItemKey) {
+        if (pool.length > 1 && chosen.key === lastKey) {
           chosen = pool[(pool.indexOf(chosen) + 1) % pool.length];
         }
       }
-      lastItemKey = chosen.key;
+      lastKey = chosen.key;
 
       bindImageWithFallback(dom.spotlightImg, chosen);
       dom.spotlightImg.alt = chosen.name;
       dom.spotlightLabel.textContent = chosen.name;
 
-      dom.spotlightImg.classList.remove('tick-pop');
-      void dom.spotlightImg.offsetWidth;
       dom.spotlightImg.classList.add('tick-pop');
+      setTimeout(() => dom.spotlightImg.classList.remove('tick-pop'), 55);
 
       if (isFinal) {
-        dom.spotlightRing.classList.remove('spinning');
         dom.spotlightRing.classList.add('locked');
         finishSpin(winner);
         return;
       }
 
       playTickSound(progress);
-      // Gradually decelerate from ~45ms to ~340ms
-      const delay = Math.round(45 + Math.pow(progress, 2.7) * 310);
+      const delay = Math.round(45 + Math.pow(progress, 2.6) * 290);
       state.activeTimeout = setTimeout(nextTick, delay);
     }
 
@@ -678,7 +677,7 @@
 
     const pool = getAvailablePool();
     if (pool.length === 0) {
-      setStatus('All items in the current pool have been picked! Click "Reset Pool" to spin again.');
+      setStatus('All items picked! Click "Reset Pool" to spin again.');
       return;
     }
 
@@ -697,14 +696,9 @@
     }
   }
 
-  function revokeCustomUrls() {
-    state.objectUrls.forEach((url) => URL.revokeObjectURL(url));
-    state.objectUrls = [];
-  }
-
-  async function applyDataset(items, sourceLabel, { isCustom = false } = {}) {
+  async function applyDataset(items, sourceLabel, { isCustom = false, pixelSprite = true } = {}) {
     if (!items || items.length === 0) {
-      setStatus('No valid image entries found in the selected file or folder.');
+      setStatus('No valid image entries found.');
       return;
     }
 
@@ -717,11 +711,12 @@
 
     state.allItems = items;
     state.usedKeys.clear();
+    state.pinnedWinnerKey = null;
     state.sourceLabel = sourceLabel;
     state.isCustomSource = isCustom;
+    state.isPixelSprite = pixelSprite;
 
-    // Check if local images exist when using non-blob manifest
-    if (!isCustom && items[0] && items[0].image && !items[0].isObjectUrl) {
+    if (!isCustom && items[0] && items[0].image && !items[0].file) {
       state.preferLocalImages = await probeImage(items[0].image);
     } else if (isCustom) {
       state.preferLocalImages = true;
@@ -733,18 +728,15 @@
   }
 
   async function loadDefaultManifest() {
-    revokeCustomUrls();
+    clearObjectUrlCache();
     let rawList = null;
 
-    // Try fetching data/pokemon.json directly when running over HTTP(S)
     if (window.location.protocol !== 'file:') {
       try {
         const res = await fetch('data/pokemon.json', { cache: 'no-cache' });
-        if (res.ok) {
-          rawList = await res.json();
-        }
+        if (res.ok) rawList = await res.json();
       } catch {
-        // Fallback to window.POKEMON_MANIFEST below
+        // Fallback to window.POKEMON_MANIFEST
       }
     }
 
@@ -753,19 +745,18 @@
     }
 
     if (!Array.isArray(rawList) || rawList.length === 0) {
-      setStatus('Could not load data/pokemon.json. Use "Load JSON File" or "Load Image Folder".');
+      setStatus('Could not load data/pokemon.json.');
       return;
     }
 
     const normalized = rawList.map((entry, idx) => normalizeItem(entry, idx));
-    await applyDataset(normalized, 'data/pokemon.json', { isCustom: false });
+    await applyDataset(normalized, 'data/pokemon.json', { isCustom: false, pixelSprite: true });
   }
 
   async function handleJsonUpload(file) {
     if (!file) return;
     try {
-      const text = await file.text();
-      const parsed = JSON.parse(text);
+      const parsed = JSON.parse(await file.text());
       const list = Array.isArray(parsed)
         ? parsed
         : Array.isArray(parsed.pokemon)
@@ -777,15 +768,15 @@
               : null;
 
       if (!list || list.length === 0) {
-        setStatus('JSON file must contain a non-empty array of images (or an object with "pokemon" / "items" / "images").');
+        setStatus('JSON must contain an array of images (or "pokemon"/"items"/"images").');
         return;
       }
 
-      revokeCustomUrls();
+      clearObjectUrlCache();
       const normalized = list.map((entry, idx) => normalizeItem(entry, idx));
-      await applyDataset(normalized, file.name, { isCustom: true });
+      await applyDataset(normalized, file.name, { isCustom: true, pixelSprite: false });
     } catch (err) {
-      setStatus(`Failed to parse JSON file: ${err.message}`);
+      setStatus(`Invalid JSON: ${err.message}`);
     }
   }
 
@@ -795,32 +786,31 @@
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
 
     if (files.length === 0) {
-      setStatus('No image files (.png, .jpg, .webp, .gif, .svg) were found in that folder.');
+      setStatus('No images found in that folder.');
       return;
     }
 
-    revokeCustomUrls();
+    clearObjectUrlCache();
     const folderName = files[0].webkitRelativePath
       ? files[0].webkitRelativePath.split('/')[0]
       : 'Selected Folder';
 
+    // Store File references only — Object URLs are created lazily via bounded LRU cache
     const items = files.map((file, idx) => {
-      const url = URL.createObjectURL(file);
-      state.objectUrls.push(url);
       const idMatch = file.name.match(/^(\d+)/);
       return normalizeItem(
         {
           id: idMatch ? Number(idMatch[1]) : idx + 1,
           name: formatNameFromFilename(file.name),
           filename: file.name,
-          image: url,
-          isObjectUrl: true
+          image: file.name,
+          file
         },
         idx
       );
     });
 
-    await applyDataset(items, `${folderName}/`, { isCustom: true });
+    await applyDataset(items, `${folderName}/`, { isCustom: true, pixelSprite: false });
   }
 
   function switchMode(newMode) {
@@ -833,6 +823,75 @@
     });
     dom.rouletteStage.classList.toggle('hidden', newMode !== 'roulette');
     dom.spotlightStage.classList.toggle('hidden', newMode !== 'spotlight');
+  }
+
+  function buildObsUrl() {
+    const url = new URL(window.location.href);
+    url.searchParams.set('obs', '1');
+    url.searchParams.set('mode', state.mode);
+    if (dom.bgSelect && dom.bgSelect.value !== 'dark') {
+      url.searchParams.set('bg', dom.bgSelect.value);
+    } else {
+      url.searchParams.set('bg', 'transparent');
+    }
+    if (window.location.protocol !== 'file:') {
+      url.searchParams.set('controls', '0');
+    }
+    return url.toString();
+  }
+
+  function connectRemoteEvents() {
+    if (window.location.protocol === 'file:' || typeof EventSource === 'undefined') return;
+
+    if (isObsMode) {
+      const es = new EventSource('/api/events');
+      es.addEventListener('spin', (e) => {
+        try {
+          const payload = JSON.parse(e.data || '{}');
+          if (payload.mode === 'roulette' || payload.mode === 'spotlight') {
+            switchMode(payload.mode);
+          }
+        } catch {
+          // ignore malformed payload
+        }
+        triggerSpin();
+      });
+      es.addEventListener('reset-pool', () => {
+        state.usedKeys.clear();
+        updatePoolBadge();
+      });
+      state.eventSource = es;
+    } else if (dom.remoteSpinBtn) {
+      dom.remoteSpinBtn.classList.remove('hidden');
+      dom.remoteSpinBtn.addEventListener('click', async () => {
+        try {
+          const res = await fetch(`/api/spin?mode=${encodeURIComponent(state.mode)}`, { method: 'POST' });
+          const data = await res.json();
+          setStatus(
+            data.clients > 0
+              ? `Triggered spin on ${data.clients} connected OBS overlay${data.clients === 1 ? '' : 's'}!`
+              : 'No OBS overlay connected yet. Open the OBS URL in OBS Browser Source first.'
+          );
+        } catch {
+          setStatus('Could not reach local server /api/spin.');
+        }
+      });
+    }
+  }
+
+  // Apply URL mode flags
+  if (isObsMode) {
+    document.body.classList.add('obs-mode');
+  }
+  if (hideControls) {
+    document.body.classList.add('obs-controls-hidden');
+  }
+  applyBackground(initialBg);
+  dom.soundToggle.checked = initialSound;
+  dom.noRepeatsToggle.checked = initialNoRepeats;
+  if (initialMode === 'spotlight') {
+    state.mode = 'roulette';
+    switchMode('spotlight');
   }
 
   // Event listeners
@@ -850,13 +909,35 @@
   dom.resetPoolBtn.addEventListener('click', () => {
     state.usedKeys.clear();
     updatePoolBadge();
-    setStatus('Pool reset! All items are back in rotation.');
+    setStatus('Pool reset.');
   });
 
   dom.clearHistoryBtn.addEventListener('click', () => {
     state.history = [];
     renderHistory();
   });
+
+  if (dom.bgSelect) {
+    dom.bgSelect.addEventListener('change', () => applyBackground(dom.bgSelect.value));
+  }
+
+  if (dom.copyObsUrlBtn) {
+    dom.copyObsUrlBtn.addEventListener('click', async () => {
+      const obsUrl = buildObsUrl();
+      try {
+        await navigator.clipboard.writeText(obsUrl);
+        setStatus(`Copied OBS URL: ${obsUrl}`);
+      } catch {
+        setStatus(`OBS URL: ${obsUrl}`);
+      }
+    });
+  }
+
+  if (dom.openObsBtn) {
+    dom.openObsBtn.addEventListener('click', () => {
+      window.open(buildObsUrl(), '_blank', 'noopener');
+    });
+  }
 
   dom.loadJsonBtn.addEventListener('click', () => dom.jsonFileInput.click());
   dom.jsonFileInput.addEventListener('change', (e) => {
@@ -870,25 +951,28 @@
     e.target.value = '';
   });
 
-  dom.resetSourceBtn.addEventListener('click', () => {
-    loadDefaultManifest();
-  });
+  dom.resetSourceBtn.addEventListener('click', () => loadDefaultManifest());
 
-  // Spacebar shortcut to spin
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space' && !e.repeat) {
       const tag = document.activeElement ? document.activeElement.tagName : '';
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') {
-        return;
-      }
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') return;
       e.preventDefault();
       triggerSpin();
     }
   });
 
-  window.addEventListener('beforeunload', revokeCustomUrls);
+  window.addEventListener('beforeunload', () => {
+    clearObjectUrlCache();
+    if (state.eventSource) state.eventSource.close();
+  });
 
   // Boot
   renderHistory();
-  loadDefaultManifest();
+  connectRemoteEvents();
+  loadDefaultManifest().then(() => {
+    if (autoSpin) {
+      setTimeout(triggerSpin, 350);
+    }
+  });
 })();
