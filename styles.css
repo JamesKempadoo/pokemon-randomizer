@@ -1,26 +1,13 @@
-@font-face {
-  font-family: 'VT323-Regular';
-  src:
-    local('VT323 Regular'),
-    local('VT323-Regular'),
-    local('VT323'),
-    url('fonts/VT323-Regular.ttf') format('truetype');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
 :root {
-  --font-main: 'VT323-Regular', 'VT323', monospace;
+  --font-main: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
   --bg-page: #0b1120;
-  --bg-panel: rgba(15, 23, 42, 0.94);
-  --bg-panel-solid: #0f172a;
-  --bg-tile: #172033;
-  --border-subtle: rgba(148, 163, 184, 0.22);
-  --border-bright: rgba(248, 250, 252, 0.32);
+  --bg-panel: rgba(15, 23, 42, 0.92);
+  --bg-tile: rgba(15, 23, 42, 0.72);
+  --border-subtle: rgba(148, 163, 184, 0.24);
+  --border-bright: rgba(248, 250, 252, 0.36);
   --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
   --brand-red: #ef4444;
   --brand-amber: #f59e0b;
   --brand-gold: #facc15;
@@ -31,6 +18,7 @@
   --radius-lg: 16px;
   --radius-md: 12px;
   --radius-sm: 8px;
+  --widget-scale: 1;
 }
 
 *,
@@ -45,18 +33,20 @@ body {
   padding: 0;
   min-height: 100%;
   font-family: var(--font-main);
-  font-weight: 400;
-  letter-spacing: 0.03em;
   color: var(--text-primary);
   background-color: var(--bg-page);
   overflow-x: hidden;
 }
 
+/* Truly see-through transparent background */
+html.bg-transparent,
 body.bg-transparent,
+html.obs-mode,
 body.obs-mode {
-  background-color: transparent !important;
+  background: transparent !important;
 }
 
+html.bg-green,
 body.bg-green {
   background-color: #00ff00 !important;
 }
@@ -79,11 +69,24 @@ body.bg-green {
   gap: 14px;
 }
 
-/* OBS Overlay Mode: tight broadcast framing, hide non-stream chrome */
+/* OBS Overlay Mode: full-viewport auto-scaling, 100% see-through, zero scrollbars */
+body.obs-mode {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 body.obs-mode .app-shell {
-  max-width: 800px;
-  padding: 10px;
+  max-width: none;
+  width: auto;
+  padding: 0;
+  margin: 0;
   gap: 0;
+  align-items: center;
+  justify-content: center;
 }
 
 body.obs-mode .topbar,
@@ -120,14 +123,14 @@ body.dock-mode .app-shell {
 }
 
 .dock-title {
-  font-size: 1.3rem;
-  font-weight: 400;
+  font-size: 0.92rem;
+  font-weight: 800;
 }
 
 .dock-status {
-  font-size: 1rem;
-  font-weight: 400;
-  padding: 2px 9px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 8px;
   border-radius: 999px;
   background: #1e293b;
   color: #94a3b8;
@@ -141,10 +144,10 @@ body.dock-mode .app-shell {
 
 .dock-spin-btn {
   width: 100%;
-  padding: 12px 14px;
-  font-size: 1.55rem;
-  font-weight: 400;
-  letter-spacing: 0.05em;
+  padding: 16px 14px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
   border-radius: 12px;
 }
 
@@ -159,12 +162,12 @@ body.dock-mode .app-shell {
 }
 
 .dock-last {
-  font-size: 1.08rem;
+  font-size: 0.8rem;
   color: #cbd5e1;
   background: #0f172a;
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
-  padding: 6px 10px;
+  padding: 8px 10px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -202,15 +205,14 @@ body.dock-mode .app-shell {
 
 .brand h1 {
   margin: 0;
-  font-size: 1.75rem;
-  font-weight: 400;
-  line-height: 1;
-  letter-spacing: 0.04em;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
 .subtitle {
-  margin: 2px 0 0;
-  font-size: 1.05rem;
+  margin: 1px 0 0;
+  font-size: 0.78rem;
   color: var(--text-secondary);
 }
 
@@ -222,13 +224,13 @@ body.dock-mode .app-shell {
 }
 
 .source-pill {
-  padding: 4px 11px;
-  font-size: 1rem;
+  padding: 5px 10px;
+  font-size: 0.76rem;
   color: #cbd5e1;
   background: #0b1120;
   border: 1px solid var(--border-subtle);
   border-radius: 999px;
-  max-width: 240px;
+  max-width: 220px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -254,7 +256,7 @@ body.dock-mode .app-shell {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 1.1rem;
+  font-size: 0.82rem;
 }
 
 .obs-dot {
@@ -266,28 +268,38 @@ body.dock-mode .app-shell {
 }
 
 .obs-bar-title {
-  font-weight: 400;
-  color: #ffffff;
+  font-weight: 700;
 }
 
 .obs-bar-hint {
   color: var(--text-secondary);
-  font-size: 1.02rem;
-}
-
-.obs-bar-hint code {
-  font-family: var(--font-main);
-  color: #facc15;
-  background: #0b1120;
-  padding: 1px 7px;
-  border-radius: 5px;
+  font-size: 0.76rem;
 }
 
 .obs-bar-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: 7px;
+}
+
+.obs-scale-control {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: #1e293b;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 4px 8px;
+}
+
+.obs-scale-control input[type="range"] {
+  width: 72px;
+  accent-color: #ef4444;
+  cursor: pointer;
 }
 
 .obs-select {
@@ -295,10 +307,10 @@ body.dock-mode .app-shell {
   color: var(--text-primary);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
-  padding: 4px 9px;
+  padding: 5px 8px;
   font-family: inherit;
-  font-size: 1rem;
-  font-weight: 400;
+  font-size: 0.76rem;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -308,7 +320,7 @@ body.dock-mode .app-shell {
   border: none;
   cursor: pointer;
   font-family: inherit;
-  font-weight: 400;
+  font-weight: 600;
   border-radius: var(--radius-sm);
   transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
   display: inline-flex;
@@ -362,18 +374,27 @@ body.dock-mode .app-shell {
 }
 
 .btn-sm {
-  padding: 5px 12px;
-  font-size: 1.05rem;
+  padding: 6px 11px;
+  font-size: 0.78rem;
 }
 
 .btn-xs {
-  padding: 4px 10px;
-  font-size: 1rem;
+  padding: 5px 9px;
+  font-size: 0.76rem;
 }
 
-/* Overlay Widget & Stage Card */
+/* Resizable Overlay Widget */
 .overlay-widget {
   width: 100%;
+  transform: scale(var(--widget-scale));
+  transform-origin: top center;
+  transition: transform 0.12s ease;
+}
+
+body.obs-mode .overlay-widget {
+  width: 780px;
+  transform-origin: center center;
+  transition: none;
 }
 
 .stage-card {
@@ -382,12 +403,30 @@ body.dock-mode .app-shell {
   flex-direction: column;
   gap: 14px;
   border: 2px solid rgba(148, 163, 184, 0.24);
+  resize: horizontal;
+  overflow: hidden;
+  min-width: 320px;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+/* See-through transparent styling (OBS mode OR BG: See-Through) */
+body.obs-mode .stage-card,
+body.bg-transparent .stage-card {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  padding: 8px;
 }
 
 body.obs-mode .stage-card {
-  background: rgba(11, 17, 32, 0.92);
-  border-color: rgba(250, 204, 21, 0.45);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  resize: none;
+}
+
+body.obs-mode.panel-dark .stage-card {
+  background: rgba(11, 17, 32, 0.72);
+  border-color: rgba(250, 204, 21, 0.4);
+  padding: 14px;
 }
 
 .stage-header {
@@ -402,7 +441,7 @@ body.obs-mode .stage-card {
   display: inline-flex;
   padding: 3px;
   border-radius: 10px;
-  background: #0b1120;
+  background: rgba(11, 17, 32, 0.85);
   border: 1px solid var(--border-subtle);
 }
 
@@ -412,15 +451,15 @@ body.obs-mode .stage-card {
   background: transparent;
   color: var(--text-secondary);
   font-family: inherit;
-  font-size: 1.08rem;
-  font-weight: 400;
-  padding: 4px 13px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 6px 12px;
   border-radius: 7px;
   cursor: pointer;
 }
 
 .mode-tab.active {
-  background: rgba(239, 68, 68, 0.24);
+  background: rgba(239, 68, 68, 0.26);
   color: #ffffff;
   box-shadow: inset 0 0 0 1px rgba(239, 68, 68, 0.55);
 }
@@ -432,24 +471,30 @@ body.obs-mode .stage-card {
 }
 
 .pool-badge {
-  font-size: 1.05rem;
-  font-weight: 400;
+  font-size: 0.78rem;
+  font-weight: 600;
   color: #e2e8f0;
-  padding: 4px 11px;
+  padding: 5px 10px;
   border-radius: 999px;
-  background: #1e293b;
+  background: rgba(30, 41, 59, 0.85);
   border: 1px solid var(--border-subtle);
 }
 
-/* Virtualized Roulette Stage (9 recycled DOM tiles) */
+/* Virtualized 9-Tile Roulette Stage */
 .roulette-stage {
   position: relative;
   height: 184px;
   border-radius: var(--radius-md);
-  background: #070c18;
+  background: rgba(7, 12, 24, 0.75);
   border: 1px solid var(--border-subtle);
   overflow: hidden;
   contain: layout paint;
+}
+
+body.obs-mode .roulette-stage,
+body.bg-transparent .roulette-stage {
+  background: transparent;
+  border-color: transparent;
 }
 
 .roulette-viewport {
@@ -457,28 +502,9 @@ body.obs-mode .stage-card {
   width: 100%;
   height: 100%;
   overflow: hidden;
-}
-
-/* Edge fades using lightweight pseudo-elements (cheaper than mask-image in OBS CEF) */
-.roulette-viewport::before,
-.roulette-viewport::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 56px;
-  z-index: 3;
-  pointer-events: none;
-}
-
-.roulette-viewport::before {
-  left: 0;
-  background: linear-gradient(90deg, #070c18 0%, transparent 100%);
-}
-
-.roulette-viewport::after {
-  right: 0;
-  background: linear-gradient(270deg, #070c18 0%, transparent 100%);
+  /* Alpha edge mask works seamlessly over transparent OBS gameplay */
+  mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
 }
 
 .roulette-track {
@@ -489,8 +515,8 @@ body.obs-mode .stage-card {
 
 .roulette-centerline {
   position: absolute;
-  top: 0;
-  bottom: 0;
+  top: 4px;
+  bottom: 4px;
   left: 50%;
   width: 2px;
   transform: translateX(-50%);
@@ -510,14 +536,14 @@ body.obs-mode .stage-card {
 }
 
 .roulette-pointer.top {
-  top: 2px;
+  top: 0;
   border-left: 9px solid transparent;
   border-right: 9px solid transparent;
   border-top: 12px solid var(--brand-gold);
 }
 
 .roulette-pointer.bottom {
-  bottom: 2px;
+  bottom: 0;
   border-left: 9px solid transparent;
   border-right: 9px solid transparent;
   border-bottom: 12px solid var(--brand-gold);
@@ -531,7 +557,7 @@ body.obs-mode .stage-card {
   height: var(--tile-height);
   border-radius: 12px;
   background: var(--bg-tile);
-  border: 2px solid rgba(148, 163, 184, 0.18);
+  border: 2px solid rgba(248, 250, 252, 0.22);
   padding: 8px 8px 7px;
   display: flex;
   flex-direction: column;
@@ -541,12 +567,18 @@ body.obs-mode .stage-card {
   contain: layout style paint;
 }
 
+body.obs-mode .reel-tile,
+body.bg-transparent .reel-tile {
+  background: rgba(15, 23, 42, 0.42);
+  border-color: rgba(248, 250, 252, 0.3);
+}
+
 .reel-tile-id {
   align-self: flex-start;
-  font-size: 0.96rem;
-  font-weight: 400;
-  line-height: 1;
-  color: var(--text-secondary);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #e2e8f0;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
 }
 
 .reel-tile-img {
@@ -560,10 +592,10 @@ body.obs-mode .stage-card {
 .reel-tile-name {
   width: 100%;
   text-align: center;
-  font-size: 1.15rem;
-  font-weight: 400;
-  line-height: 1;
-  color: #f8fafc;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -571,23 +603,29 @@ body.obs-mode .stage-card {
 
 .reel-tile.winner {
   border-color: var(--brand-gold);
-  background: #1f293f;
+  background: rgba(30, 41, 59, 0.72);
 }
 
 /* Spotlight Shuffle Stage */
 .spotlight-stage {
   height: 184px;
   border-radius: var(--radius-md);
-  background: #070c18;
+  background: rgba(7, 12, 24, 0.75);
   border: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
+body.obs-mode .spotlight-stage,
+body.bg-transparent .spotlight-stage {
+  background: transparent;
+  border-color: transparent;
+}
+
 .spotlight-ring {
-  width: 162px;
-  height: 162px;
+  width: 164px;
+  height: 164px;
   border-radius: 50%;
   padding: 4px;
   background: linear-gradient(135deg, #ef4444, #facc15);
@@ -603,7 +641,7 @@ body.obs-mode .stage-card {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: #0f172a;
+  background: rgba(15, 23, 42, 0.58);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -623,9 +661,10 @@ body.obs-mode .stage-card {
 }
 
 .spotlight-label {
-  font-size: 1.15rem;
-  font-weight: 400;
-  color: #f8fafc;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
   max-width: 132px;
   white-space: nowrap;
   overflow: hidden;
@@ -634,22 +673,30 @@ body.obs-mode .stage-card {
 
 /* Broadcast Winner Banner */
 .winner-banner {
-  min-height: 136px;
+  min-height: 128px;
   border-radius: var(--radius-md);
-  background: #0b1324;
+  background: rgba(11, 19, 36, 0.75);
   border: 2px solid color-mix(in srgb, var(--accent-color) 45%, rgba(148, 163, 184, 0.25));
-  padding: 12px 18px;
+  padding: 10px 18px;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+body.obs-mode .winner-banner,
+body.bg-transparent .winner-banner {
+  background: transparent;
+  border-color: transparent;
+  padding: 6px 12px;
 }
 
 .winner-empty {
   display: flex;
   align-items: center;
   gap: 12px;
-  color: var(--text-secondary);
-  font-size: 1.25rem;
+  color: #f1f5f9;
+  font-size: 0.94rem;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.95);
 }
 
 .winner-empty-icon {
@@ -658,21 +705,20 @@ body.obs-mode .stage-card {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 1.85rem;
-  font-weight: 400;
+  font-size: 1.4rem;
+  font-weight: 900;
   color: #f8fafc;
-  background: linear-gradient(180deg, rgba(239, 68, 68, 0.5) 0 48%, #0f172a 48% 52%, rgba(248, 250, 252, 0.2) 52% 100%);
-  border: 2px solid var(--border-subtle);
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0.65) 0 48%, #0f172a 48% 52%, rgba(248, 250, 252, 0.3) 52% 100%);
+  border: 2px solid rgba(248, 250, 252, 0.45);
 }
 
 .winner-empty kbd {
-  font-family: var(--font-main);
-  padding: 1px 7px;
+  padding: 2px 6px;
   border-radius: 5px;
-  background: #1e293b;
-  border: 1px solid var(--border-subtle);
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid var(--border-bright);
   color: #f8fafc;
-  font-size: 1.1rem;
+  font-size: 0.78rem;
 }
 
 .winner-content {
@@ -680,7 +726,7 @@ body.obs-mode .stage-card {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 22px;
+  gap: 20px;
 }
 
 .winner-content.reveal-pop {
@@ -704,8 +750,8 @@ body.obs-mode .stage-card {
   height: 112px;
   flex: 0 0 112px;
   border-radius: 14px;
-  background: radial-gradient(circle, color-mix(in srgb, var(--accent-color) 28%, transparent) 0%, #070c18 75%);
-  border: 1px solid color-mix(in srgb, var(--accent-color) 55%, transparent);
+  background: rgba(15, 23, 42, 0.46);
+  border: 2px solid color-mix(in srgb, var(--accent-color) 75%, #ffffff);
   display: grid;
   place-items: center;
 }
@@ -756,42 +802,45 @@ body.obs-mode .stage-card {
 
 .dex-badge,
 .type-badge {
-  padding: 2px 10px;
+  padding: 3px 9px;
   border-radius: 999px;
-  font-size: 1.05rem;
-  font-weight: 400;
-  letter-spacing: 0.05em;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
 
 .dex-badge {
-  background: #1e293b;
-  color: #cbd5e1;
-  border: 1px solid var(--border-subtle);
+  background: rgba(15, 23, 42, 0.78);
+  color: #f8fafc;
+  border: 1px solid rgba(248, 250, 252, 0.28);
 }
 
 .type-badge {
-  background: color-mix(in srgb, var(--accent-color) 25%, #0f172a);
-  border: 1px solid color-mix(in srgb, var(--accent-color) 70%, transparent);
+  background: color-mix(in srgb, var(--accent-color) 65%, rgba(15, 23, 42, 0.85));
+  border: 1px solid color-mix(in srgb, var(--accent-color) 90%, #ffffff);
   color: #ffffff;
 }
 
 .result-name {
   margin: 0;
-  font-size: 2.75rem;
-  font-weight: 400;
-  letter-spacing: 0.04em;
-  line-height: 0.95;
+  font-size: 2rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
   color: #ffffff;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95), 0 0 2px #000000;
 }
 
 .result-filename {
-  font-family: var(--font-main);
-  font-size: 1.08rem;
-  color: #cbd5e1;
-  background: #070c18;
-  border: 1px solid var(--border-subtle);
-  padding: 2px 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #f1f5f9;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(248, 250, 252, 0.22);
+  padding: 3px 9px;
   border-radius: 6px;
   max-width: 100%;
   overflow: hidden;
@@ -810,17 +859,16 @@ body.obs-mode .stage-card {
 
 .btn-spin {
   flex: 1 1 220px;
-  padding: 10px 18px;
-  font-size: 1.4rem;
-  letter-spacing: 0.04em;
+  padding: 12px 18px;
+  font-size: 0.98rem;
   border-radius: 11px;
 }
 
 .kbd-hint {
   font-family: inherit;
-  font-size: 0.95rem;
-  font-weight: 400;
-  padding: 1px 7px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 6px;
   border-radius: 5px;
   background: rgba(0, 0, 0, 0.25);
   border: 1px solid rgba(255, 255, 255, 0.28);
@@ -836,12 +884,12 @@ body.obs-mode .stage-card {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
+  padding: 8px 11px;
   border-radius: 10px;
-  background: #1e293b;
+  background: rgba(30, 41, 59, 0.85);
   border: 1px solid var(--border-subtle);
-  font-size: 1.1rem;
-  font-weight: 400;
+  font-size: 0.8rem;
+  font-weight: 600;
   color: #e2e8f0;
   cursor: pointer;
   user-select: none;
@@ -857,8 +905,9 @@ body.obs-mode .stage-card {
 .status-message {
   margin: 0;
   min-height: 1.15em;
-  font-size: 1.08rem;
+  font-size: 0.8rem;
   color: #fbbf24;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
 }
 
 /* Lightweight History */
@@ -875,8 +924,7 @@ body.obs-mode .stage-card {
 
 .history-header h3 {
   margin: 0;
-  font-size: 1.25rem;
-  font-weight: 400;
+  font-size: 0.9rem;
 }
 
 .history-count {
@@ -893,7 +941,7 @@ body.obs-mode .stage-card {
 
 .history-placeholder {
   margin: 4px 0;
-  font-size: 1.05rem;
+  font-size: 0.8rem;
   color: var(--text-muted);
 }
 
@@ -902,7 +950,7 @@ body.obs-mode .stage-card {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 10px 4px 6px;
+  padding: 5px 10px 5px 6px;
   border-radius: 9px;
   background: #1e293b;
   border: 1px solid var(--border-subtle);
@@ -922,8 +970,8 @@ body.obs-mode .stage-card {
 }
 
 .history-chip-name {
-  font-size: 1.05rem;
-  font-weight: 400;
+  font-size: 0.78rem;
+  font-weight: 700;
 }
 
 @media (max-width: 560px) {

@@ -19,9 +19,8 @@ An ultra-lightweight, OBS-ready visual randomizer that rotates through images fr
 2. **Add the Persistent Stream Overlay (OBS Browser Source)**:
    - In OBS, add a **Browser** source:
      - **URL**: `http://localhost:3000/?obs=1&controls=0`
-     - **Width**: `800`
-     - **Height**: `400` *(keeps OBS framebuffer RAM tiny)*
-   - Leave it visible on your scene — it has a **transparent background**, stays on screen displaying your latest pick, and idles at ~0% CPU.
+     - **Width × Height**: Set to **any size you want** (e.g., `800×360` or `500×230`) — the overlay is **100% see-through** and automatically scales to fit whatever Browser Source dimensions you set (or you can simply drag the corner handles right inside OBS!).
+   - Leave it visible on your scene — it displays cleanly over gameplay with outlined text, stays on your latest pick, and idles at ~0% CPU.
 3. **Trigger Spins Effortlessly (pick any method)**:
    - **OBS Custom Browser Dock (Recommended)**:
      - In OBS go to **Docks → Custom Browser Docks…**
@@ -40,7 +39,9 @@ An ultra-lightweight, OBS-ready visual randomizer that rotates through images fr
 | `controls=0` | `0` | Hides the on-screen Spin button (for dock/hotkey triggering) |
 | `dock=1` | `1` | Compact OBS Custom Browser Dock controller |
 | `mode` | `roulette` \| `spotlight` | Sets animation mode |
-| `bg` | `transparent` \| `green` \| `dark` | Background style (`green` = `#00ff00` chroma key) |
+| `bg` | `transparent` \| `green` \| `dark` | Background style (default `transparent` see-through in OBS mode; `green` = `#00ff00` chroma key) |
+| `panel` | `transparent` \| `dark` | Optional dark tinted card backing in OBS mode (`transparent` by default) |
+| `scale` | e.g. `0.75`, `1.25` | Optional manual scale override (auto-fits OBS Browser Source size by default) |
 | `sound=0` | `0` | Starts muted |
 | `norepeats=1` | `1` | Prevents duplicate picks until pool reset |
 | `autospin=1` | `1` | Spins automatically when the OBS source loads/refreshes |

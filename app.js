@@ -30,6 +30,8 @@
   const hideControls = params.get('controls') === '0';
   const autoSpin = params.get('autospin') === '1' || params.get('autospin') === 'true';
   const initialBg = params.get('bg') || (isObsMode ? 'transparent' : 'dark');
+  const initialPanel = params.get('panel') || 'transparent';
+  const explicitScale = params.get('scale') ? parseFloat(params.get('scale')) : null;
   const initialMode = params.get('mode') === 'spotlight' ? 'spotlight' : 'roulette';
   const initialSound = params.get('sound') !== '0';
   const initialNoRepeats = params.get('norepeats') === '1';
@@ -48,6 +50,9 @@
     jsonFileInput: document.getElementById('jsonFileInput'),
     folderInput: document.getElementById('folderInput'),
     bgSelect: document.getElementById('bgSelect'),
+    sizeSlider: document.getElementById('sizeSlider'),
+    sizeValue: document.getElementById('sizeValue'),
+    overlayWidget: document.getElementById('overlayWidget'),
     copyObsUrlBtn: document.getElementById('copyObsUrlBtn'),
     copyDockUrlBtn: document.getElementById('copyDockUrlBtn'),
     openObsBtn: document.getElementById('openObsBtn'),
@@ -346,15 +351,44 @@
   }
 
   function applyBackground(bg) {
+    document.documentElement.classList.remove('bg-transparent', 'bg-green');
     document.body.classList.remove('bg-transparent', 'bg-green');
     if (bg === 'transparent') {
+      document.documentElement.classList.add('bg-transparent');
       document.body.classList.add('bg-transparent');
     } else if (bg === 'green') {
+      document.documentElement.classList.add('bg-green');
       document.body.classList.add('bg-green');
     }
     if (dom.bgSelect) {
       dom.bgSelect.value = bg === 'green' || bg === 'transparent' ? bg : 'dark';
     }
+  }
+
+  function applyScale(scale) {
+    const clamped = Math.max(0.25, Math.min(3, Number(scale) || 1));
+    document.documentElement.style.setProperty('--widget-scale', clamped.toFixed(3));
+    if (dom.sizeSlider && dom.sizeValue && !isObsMode) {
+      const pct = Math.round(clamped * 100);
+      dom.sizeSlider.value = String(Math.max(50, Math.min(150, pct)));
+      dom.sizeValue.textContent = `${pct}%`;
+    }
+  }
+
+  function fitObsOverlay() {
+    if (!isObsMode || !dom.overlayWidget) return;
+    if (explicitScale && Number.isFinite(explicitScale)) {
+      applyScale(explicitScale);
+      return;
+    }
+    // Measure natural unscaled dimensions and fit cleanly inside OBS Browser Source viewport
+    const naturalW = 780;
+    const naturalH = dom.overlayWidget.offsetHeight || 340;
+    const pad = 12;
+    const availW = Math.max(120, window.innerWidth - pad);
+    const availH = Math.max(80, window.innerHeight - pad);
+    const fitScale = Math.min(availW / naturalW, availH / naturalH);
+    applyScale(fitScale);
   }
 
   function getAvailablePool() {
@@ -511,6 +545,9 @@
 
     if (celebrate) {
       playWinSound();
+    }
+    if (isObsMode) {
+      fitObsOverlay();
     }
   }
 
@@ -967,12 +1004,19 @@
 
   // Apply URL mode flags
   if (isObsMode) {
+    document.documentElement.classList.add('obs-mode');
     document.body.classList.add('obs-mode');
+    if (initialPanel === 'dark') {
+      document.body.classList.add('panel-dark');
+    }
   }
   if (hideControls) {
     document.body.classList.add('obs-controls-hidden');
   }
   applyBackground(initialBg);
+  if (explicitScale && Number.isFinite(explicitScale)) {
+    applyScale(explicitScale);
+  }
   dom.soundToggle.checked = initialSound;
   dom.noRepeatsToggle.checked = initialNoRepeats;
   if (initialMode === 'spotlight') {
@@ -1005,6 +1049,31 @@
 
   if (dom.bgSelect) {
     dom.bgSelect.addEventListener('change', () => applyBackground(dom.bgSelect.value));
+  }
+
+  if (dom.sizeSlider) {
+    dom.sizeSlider.addEventListener('input', () => {
+      applyScale(Number(dom.sizeSlider.value) / 100);
+    });
+  }
+
+  window.addEventListener('resize', () => {
+    if (isObsMode) {
+      fitObsOverlay();
+    } else if (!state.isSpinning && state.stripItems.length > 0) {
+      renderVirtualReel(state.currentScrollX, -1);
+    }
+  });
+
+  if (typeof ResizeObserver !== 'undefined' && dom.rouletteViewport) {
+    const ro = new ResizeObserver(() => {
+      if (isObsMode) {
+        fitObsOverlay();
+      } else if (!state.isSpinning && state.stripItems.length > 0) {
+        renderVirtualReel(state.currentScrollX, -1);
+      }
+    });
+    ro.observe(dom.rouletteViewport);
   }
 
   if (dom.copyObsUrlBtn) {
@@ -1072,6 +1141,9 @@
     renderHistory();
     connectRemoteEvents();
     loadDefaultManifest().then(() => {
+      if (isObsMode) {
+        fitObsOverlay();
+      }
       if (autoSpin) {
         setTimeout(triggerSpin, 350);
       }
