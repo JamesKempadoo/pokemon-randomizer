@@ -1,0 +1,467 @@
+/* Shared Shuffle & Expanding Winner Reveal Box (Roulette + Shuffle) */
+.spotlight-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  height: 100%;
+  border-radius: 4px;
+  background-color: var(--screen-bg);
+  background-image: radial-gradient(var(--screen-dot) 1px, transparent 1px);
+  background-size: 10px 10px;
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 3px 0 rgba(22, 19, 20, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+body.obs-mode .spotlight-stage {
+  background: transparent;
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.spotlight-stage.collapsing-to-reel {
+  background: transparent;
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.spotlight-ring {
+  width: 156px;
+  height: 156px;
+  border-radius: 6px;
+  padding: 5px;
+  background: var(--accent-colour);
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px 0 rgba(22, 19, 20, 0.35);
+  transition:
+    width 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.05),
+    height 0.25s ease,
+    padding 0.25s ease,
+    background-color 0.14s ease,
+    box-shadow 0.2s ease;
+}
+
+.spotlight-ring.locked {
+  width: min(350px, calc(100% - 20px));
+  height: 168px;
+  background: var(--accent-colour);
+  box-shadow: 5px 5px 0 rgba(22, 19, 20, 0.55);
+  transition:
+    width 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.5s ease,
+    padding 0.45s ease,
+    background-color 0.2s ease,
+    box-shadow 0.45s ease;
+}
+
+.spotlight-ring.collapsing-to-reel {
+  width: var(--tile-width);
+  height: var(--tile-height);
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+body.obs-mode .spotlight-ring {
+  width: calc(156px * var(--obs-item-scale, 1));
+  height: calc(156px * var(--obs-item-scale, 1));
+}
+
+body.obs-mode .spotlight-ring.locked {
+  width: min(calc(350px * var(--obs-reveal-scale, 1)), calc(100% - 20px));
+  height: calc(168px * var(--obs-reveal-scale, 1));
+  box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.85);
+}
+
+body.obs-mode .spotlight-ring.collapsing-to-reel {
+  width: var(--tile-width);
+  height: var(--tile-height);
+}
+
+.spotlight-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--card-bg);
+  border: 2px solid var(--ink);
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 10px 16px;
+}
+
+.spotlight-ring.locked .spotlight-inner {
+  background: var(--card-bg);
+  box-shadow: inset 0 0 0 3px var(--bezel-grey);
+}
+
+.spotlight-ring.collapsing-to-reel .spotlight-inner {
+  padding: 6px 8px;
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+.spotlight-img {
+  width: 112px;
+  height: 112px;
+  flex: 0 0 auto;
+  object-fit: contain;
+  transition: width 0.25s ease, height 0.25s ease;
+}
+
+.spotlight-ring.collapsing-to-reel .spotlight-img {
+  width: 92px;
+  height: 92px;
+}
+
+.spotlight-img.tick-pop {
+  transform: scale(1.07);
+}
+
+.spotlight-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  animation: spotlightReveal 0.38s ease-out 0.14s both;
+}
+
+@keyframes spotlightReveal {
+  0% {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.spotlight-dex {
+  font-size: 0.78rem;
+}
+
+.spotlight-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.shiny-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: var(--yellow);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+}
+
+.spotlight-ring.is-shiny {
+  background: linear-gradient(135deg, #ffd647 0%, #fff3b0 45%, #f6c724 100%);
+  box-shadow: 0 0 18px rgba(246, 199, 36, 0.65), 5px 5px 0 rgba(22, 19, 20, 0.55);
+}
+
+.spotlight-label {
+  font-family: var(--font-display);
+  font-size: 2.35rem;
+  letter-spacing: 0.04em;
+  line-height: 0.94;
+  text-transform: uppercase;
+  color: var(--ink);
+  max-width: 175px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.obs-mode .spotlight-img {
+  width: calc(112px * var(--obs-item-scale, 1));
+  height: calc(112px * var(--obs-item-scale, 1));
+}
+
+body.obs-mode .spotlight-ring.locked .spotlight-img {
+  width: calc(112px * var(--obs-reveal-scale, 1));
+  height: calc(112px * var(--obs-reveal-scale, 1));
+}
+
+body.obs-mode .spotlight-ring.collapsing-to-reel .spotlight-img {
+  width: calc(92px * var(--obs-item-scale, 1));
+  height: calc(92px * var(--obs-item-scale, 1));
+}
+
+body.obs-mode .spotlight-dex {
+  font-size: calc(0.78rem * var(--obs-reveal-scale, 1));
+}
+
+body.obs-mode .spotlight-label {
+  font-size: calc(2.35rem * var(--obs-reveal-scale, 1));
+  max-width: calc(175px * var(--obs-reveal-scale, 1));
+}
+
+/* Transparent Card Interior Option (OBS Overlay) */
+body.obs-mode.obs-cards-transparent .spotlight-ring,
+body.obs-mode.obs-cards-transparent .spotlight-ring.locked {
+  background: transparent;
+  padding: 0;
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 0 0 4px var(--accent-colour), 5px 5px 0 rgba(0, 0, 0, 0.85);
+}
+
+body.obs-mode.obs-cards-transparent .spotlight-ring.is-shiny {
+  background: transparent;
+  box-shadow: inset 0 0 0 4px var(--yellow), 0 0 18px rgba(246, 199, 36, 0.55), 5px 5px 0 rgba(0, 0, 0, 0.85);
+}
+
+body.obs-mode.obs-cards-transparent .spotlight-inner,
+body.obs-mode.obs-cards-transparent .spotlight-ring.locked .spotlight-inner {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+body.obs-mode.obs-cards-transparent .spotlight-label {
+  color: #fffdf6;
+  text-shadow:
+    0 2px 0 #161314,
+    2px 0 0 #161314,
+    -2px 0 0 #161314,
+    0 -2px 0 #161314;
+}
+
+body.obs-mode.obs-cards-transparent .spotlight-img {
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.72));
+}
+
+/* Borderless / Floating OBS Cards Option */
+body.obs-mode.obs-cards-borderless .spotlight-ring,
+body.obs-mode.obs-cards-borderless .spotlight-ring.locked,
+body.obs-mode.obs-cards-borderless .spotlight-ring.is-shiny {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+
+body.obs-mode.obs-cards-borderless .spotlight-inner,
+body.obs-mode.obs-cards-borderless .spotlight-ring.locked .spotlight-inner {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+body.obs-mode .shiny-badge {
+  font-size: calc(0.68rem * var(--obs-reveal-scale, 1));
+}
+
+/* OBS Hide Dex Number / Name Toggles */
+body.obs-mode.obs-hide-dex .spotlight-dex {
+  display: none;
+}
+
+body.obs-mode.obs-hide-name .spotlight-label {
+  display: none;
+}
+
+body.obs-mode.obs-hide-dex.obs-hide-name .spotlight-ring:not(.is-shiny) .spotlight-details {
+  display: none;
+}
+
+body.obs-mode.obs-hide-dex.obs-hide-name .spotlight-ring.locked:not(.is-shiny) {
+  width: calc(168px * var(--obs-reveal-scale, 1));
+}
+
+body.obs-mode.obs-custom-text-colour .spotlight-label {
+  color: var(--obs-text-colour);
+}
+
+/* Multi-Pick Party / Team Reveal Stage (Roll 3 / Roll 6) */
+.party-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  height: 100%;
+  border-radius: 4px;
+  background-color: var(--screen-bg);
+  background-image: radial-gradient(var(--screen-dot) 1px, transparent 1px);
+  background-size: 10px 10px;
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 3px 0 rgba(22, 19, 20, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  overflow: hidden;
+}
+
+body.obs-mode .party-stage {
+  background: transparent;
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+  padding: 4px;
+}
+
+.party-grid {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  align-items: stretch;
+}
+
+.party-grid.is-six {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.party-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 6px;
+  border-radius: 4px;
+  background: var(--card-bg);
+  border: 2px solid var(--ink);
+  border-top: 5px solid var(--accent-colour);
+  box-shadow: 0 3px 0 var(--ink);
+  min-width: 0;
+  animation: partyCardPop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.08) both;
+}
+
+.party-card.is-shiny {
+  box-shadow: inset 0 0 0 3px var(--yellow), 0 3px 0 var(--ink);
+}
+
+@keyframes partyCardPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.76) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.party-card-id {
+  align-self: flex-start;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  line-height: 1;
+  color: var(--ink-muted);
+}
+
+.party-card.is-shiny .party-card-id {
+  color: #b8860b;
+  font-weight: 700;
+}
+
+.party-card-img {
+  width: 78px;
+  height: 78px;
+  object-fit: contain;
+  user-select: none;
+}
+
+.party-grid.is-six .party-card-img {
+  width: 68px;
+  height: 68px;
+}
+
+.party-card-name {
+  width: 100%;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.obs-mode.obs-cards-transparent .party-card {
+  background: transparent;
+}
+
+body.obs-mode.obs-cards-transparent .party-card-id,
+body.obs-mode.obs-cards-transparent .party-card-name {
+  color: #fffdf6;
+  text-shadow:
+    0 2px 0 #161314,
+    1px 0 0 #161314,
+    -1px 0 0 #161314,
+    0 -1px 0 #161314;
+}
+
+body.obs-mode.obs-cards-transparent .party-card-img {
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.72));
+}
+
+body.obs-mode.obs-cards-borderless .party-card {
+  border-color: transparent;
+  border-top-color: transparent;
+  box-shadow: none;
+}
+
+body.obs-mode.obs-hide-dex .party-card-id {
+  display: none;
+}
+
+body.obs-mode.obs-hide-name .party-card-name {
+  display: none;
+}
+
+body.obs-mode.obs-hide-dex.obs-hide-name .party-card {
+  justify-content: center;
+}
+
+body.obs-mode.obs-custom-text-colour .party-card-id,
+body.obs-mode.obs-custom-text-colour .party-card-name {
+  color: var(--obs-text-colour);
+}
+
+@media (max-width: 560px) {
+  .spotlight-img {
+    width: 88px;
+    height: 88px;
+  }
+
+  .spotlight-ring.collapsing-to-reel .spotlight-img {
+    width: 78px;
+    height: 78px;
+  }
+
+  .spotlight-label {
+    font-size: 1.9rem;
+  }
+
+  .party-grid.is-six {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .party-grid.is-six .party-card-img {
+    width: 48px;
+    height: 48px;
+  }
+}

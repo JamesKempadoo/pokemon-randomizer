@@ -1,19 +1,32 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kanto 151 — Pokémon Randomizer</title>
+  <title>Pokédex Randomiser — Pokémon Roulette &amp; Shuffle</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=VT323&display=swap" />
+  <link rel="stylesheet" href="styles/base/base.css" />
+  <link rel="stylesheet" href="styles/base/buttons.css" />
+  <link rel="stylesheet" href="styles/ui/header.css" />
+  <link rel="stylesheet" href="styles/stage/stage.css" />
+  <link rel="stylesheet" href="styles/stage/roulette.css" />
+  <link rel="stylesheet" href="styles/stage/reveal.css" />
+  <link rel="stylesheet" href="styles/ui/controls.css" />
+  <link rel="stylesheet" href="styles/ui/panels.css" />
+  <link rel="stylesheet" href="styles/ui/modals.css" />
+  <link rel="stylesheet" href="styles/ui/dock.css" />
 </head>
 <body>
+  <!-- OBS Custom Browser Dock (?dock=1) -->
   <div class="dock-panel hidden" id="dockPanel" aria-label="OBS Control Dock">
     <div class="dock-header">
-      <span class="dock-title">Pokémon Spin Dock</span>
-      <span class="dock-status" id="dockOverlayStatus">0 OBS connected</span>
+      <div class="dock-brand">
+        <span class="dex-lens dex-lens-sm" aria-hidden="true"></span>
+        <span class="dock-title">POKÉDEX</span>
+      </div>
+      <span class="dock-status" id="dockOverlayStatus">0 OBS</span>
     </div>
 
     <button type="button" class="btn btn-primary dock-spin-btn" id="dockSpinBtn">
@@ -21,193 +34,634 @@
     </button>
 
     <div class="dock-row">
+      <button type="button" class="btn btn-chassis btn-xs dock-nav-link" id="dockVisibilityBtn">
+        Hide OBS
+      </button>
+      <button type="button" class="btn btn-secondary btn-xs" id="dockReshowBtn" disabled>
+        Re-show
+      </button>
+      <button type="button" class="btn btn-secondary btn-xs" id="dockUndoBtn" disabled>
+        Undo
+      </button>
+    </div>
+
+    <div class="dock-row">
       <select id="dockModeSelect" class="obs-select dock-select" aria-label="Spin animation mode">
-        <option value="roulette">Mode: Roulette Reel</option>
-        <option value="spotlight">Mode: Spotlight Shuffle</option>
+        <option value="roulette">REEL</option>
+        <option value="spotlight">SHUFFLE</option>
       </select>
+      <label class="timing-select-wrap timing-wrap-xs" for="dockDurationInput" title="Spin time in seconds (0 = instant)">
+        <span>SPIN</span>
+        <input
+          type="number"
+          id="dockDurationInput"
+          class="timing-input"
+          min="0"
+          max="30"
+          step="0.5"
+          value="4"
+          aria-label="Spin duration in seconds"
+        />
+        <span class="timing-unit">sec</span>
+      </label>
+    </div>
+
+    <div class="dock-row">
+      <select id="dockGenSelect" class="obs-select dock-select" aria-label="Sprite generation">
+        <option value="default" selected>Sprites: Default</option>
+      </select>
+    </div>
+
+    <div class="dock-row dock-meta-row">
+      <label class="toggle-chip toggle-chip-xs" for="dockNoRepeatsToggle">
+        <input type="checkbox" id="dockNoRepeatsToggle" checked />
+        <span>No Repeats</span>
+      </label>
+      <span class="pool-badge dock-pool-badge" id="dockPoolBadge">—</span>
       <button type="button" class="btn btn-secondary btn-xs" id="dockResetPoolBtn">
         Reset Pool
       </button>
     </div>
 
     <div class="dock-last" id="dockLastResult">Last pick: —</div>
+
+    <nav class="dock-nav" aria-label="Page Navigation">
+      <a href="./" class="btn btn-chassis btn-xs dock-nav-link" id="dockBackLink">
+        ← Randomiser
+      </a>
+      <a href="./?obs=1" target="_blank" rel="noopener" class="btn btn-chassis btn-xs dock-nav-link" id="dockOpenObsLink">
+        OBS Overlay ↗
+      </a>
+    </nav>
   </div>
 
   <div class="app-shell" id="appShell">
-    <!-- Top Header (hidden automatically in ?obs=1 mode) -->
-    <header class="topbar" id="topbar">
-      <div class="brand">
-        <span class="pokeball-icon" aria-hidden="true">
-          <svg viewBox="0 0 64 64" width="32" height="32">
-            <circle cx="32" cy="32" r="30" fill="#1e293b" stroke="#f8fafc" stroke-width="3" />
-            <path d="M2 32 A30 30 0 0 1 62 32 Z" fill="#ef4444" />
-            <path d="M2 32 A30 30 0 0 0 62 32 Z" fill="#f8fafc" />
-            <rect x="2" y="29" width="60" height="6" fill="#0f172a" />
-            <circle cx="32" cy="32" r="10" fill="#0f172a" />
-            <circle cx="32" cy="32" r="6" fill="#f8fafc" />
-          </svg>
-        </span>
-        <div>
-          <h1>Pokémon Randomizer</h1>
-          <p class="subtitle">Original 151 Kanto • OBS-Ready &amp; Low Memory</p>
+    <div class="pokedex-unit">
+      <!-- Top Pokédex Hardware Crown (hidden in ?obs=1 mode) -->
+      <header class="topbar" id="topbar">
+        <div class="brand">
+          <div class="dex-hardware-lights" aria-hidden="true">
+            <span class="dex-lens"></span>
+            <span class="dex-leds">
+              <span class="dex-led led-red"></span>
+              <span class="dex-led led-yellow"></span>
+              <span class="dex-led led-green"></span>
+            </span>
+          </div>
+          <div class="brand-text">
+            <h1>POKÉDEX RANDOMISER</h1>
+            <p class="subtitle">POKÉMON ROULETTE &amp; SHUFFLE</p>
+          </div>
         </div>
-      </div>
 
-      <div class="source-controls">
-        <div class="source-pill" id="sourceStatus" title="Active image list source">
-          Loading…
+        <div class="source-controls">
+          <div class="source-pill" id="sourceStatus" title="Active image list source">
+            Loading…
+          </div>
+          <div class="source-buttons">
+            <button type="button" class="btn btn-chassis btn-sm" id="exportDataBtn" title="Download all your saved pool progress, history, and settings as JSON">
+              Export Data
+            </button>
+            <button type="button" class="btn btn-chassis btn-sm" id="importDataBtn" title="Upload a previously exported JSON data backup">
+              Import Data
+            </button>
+            <button type="button" class="btn btn-chassis btn-sm" id="loadJsonBtn" title="Load a custom Pokémon or image list JSON">
+              Load JSON
+            </button>
+            <button type="button" class="btn btn-chassis btn-sm" id="loadFolderBtn" title="Load a local folder of images">
+              Load Folder
+            </button>
+            <button type="button" class="btn btn-chassis btn-sm hidden" id="resetSourceBtn">
+              Default List
+            </button>
+          </div>
+          <input type="file" id="importDataInput" accept=".json,application/json" hidden />
+          <input type="file" id="jsonFileInput" accept=".json,application/json" hidden />
+          <input type="file" id="folderInput" webkitdirectory directory multiple accept="image/*" hidden />
         </div>
-        <div class="source-buttons">
-          <button type="button" class="btn btn-secondary btn-sm" id="loadJsonBtn">
-            Load JSON
-          </button>
-          <button type="button" class="btn btn-secondary btn-sm" id="loadFolderBtn">
-            Load Folder
-          </button>
-          <button type="button" class="btn btn-ghost btn-sm hidden" id="resetSourceBtn">
-            Reset 151
-          </button>
-        </div>
-        <input type="file" id="jsonFileInput" accept=".json,application/json" hidden />
-        <input type="file" id="folderInput" webkitdirectory directory multiple accept="image/*" hidden />
-      </div>
-    </header>
+      </header>
 
-    <!-- OBS Quick Bar (hidden automatically in ?obs=1 mode) -->
+      <!-- Main Overlay Container (ONLY block rendered in ?obs=1 mode) -->
+      <main class="overlay-widget" id="overlayWidget">
+        <section class="stage-card">
+          <div class="screen-bezel">
+            <div class="stage-header" id="stageHeader">
+              <div class="mode-tabs" role="tablist" aria-label="Animation Mode">
+                <button type="button" class="mode-tab active" data-mode="roulette" role="tab" aria-selected="true">
+                  ROULETTE
+                </button>
+                <button type="button" class="mode-tab" data-mode="spotlight" role="tab" aria-selected="false">
+                  SHUFFLE
+                </button>
+              </div>
+
+              <div class="stage-meta">
+                <span class="pool-badge" id="poolBadge">Loading…</span>
+                <button type="button" class="btn btn-secondary btn-xs" id="editPoolBtn">
+                  Edit Pool
+                </button>
+                <button type="button" class="btn btn-secondary btn-xs" id="undoLastBtn" disabled>
+                  Undo Last
+                </button>
+                <button type="button" class="btn btn-secondary btn-xs" id="resetPoolBtn" disabled>
+                  Reset Pool
+                </button>
+              </div>
+            </div>
+
+            <div class="gen-bar" id="genBar" aria-label="Active Pokémon Generations">
+              <span class="gen-bar-label">GENS</span>
+              <div class="gen-pills" id="genPills"></div>
+              <button type="button" class="btn btn-secondary btn-xs gen-all-btn" id="genAllBtn">
+                All
+              </button>
+              <div class="gen-filter-toggles">
+                <label
+                  class="gen-legendary-toggle"
+                  for="excludeMythicalsToggle"
+                  title="Exclude event-only Mythical Pokémon from the active pool"
+                >
+                  <input type="checkbox" id="excludeMythicalsToggle" />
+                  <span>No Mythicals</span>
+                </label>
+                <label
+                  class="gen-legendary-toggle"
+                  for="excludeLegendariesToggle"
+                  title="Exclude Legendary Pokémon from the active pool"
+                >
+                  <input type="checkbox" id="excludeLegendariesToggle" />
+                  <span>No Legendaries</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Optional Custom OBS Banner Text (OBS Overlay Only) -->
+            <div class="obs-banner hidden" id="obsBanner"></div>
+
+            <!-- Optional Live Remaining Counter (OBS Overlay Only) -->
+            <div class="obs-counter-pill hidden" id="obsCounterPill" aria-live="polite">151 / 151 left</div>
+
+            <!-- Unified Stage Box (Spin + In-Box Winner Reveal) -->
+            <div class="stage-box" id="stageBox">
+              <!-- Virtualised Roulette Reel -->
+              <div class="roulette-stage" id="rouletteStage">
+                <div class="roulette-pointer top" aria-hidden="true"></div>
+                <div class="roulette-centreline" aria-hidden="true"></div>
+                <div class="roulette-viewport" id="rouletteViewport">
+                  <div class="roulette-track" id="rouletteTrack"></div>
+                </div>
+                <div class="roulette-pointer bottom" aria-hidden="true"></div>
+              </div>
+
+              <!-- Shared Shuffle & Winner Reveal Box (used by both Roulette & Shuffle) -->
+              <div class="spotlight-stage hidden" id="spotlightStage" aria-live="polite">
+                <div class="spotlight-ring" id="spotlightRing">
+                  <div class="spotlight-inner">
+                    <img id="spotlightImg" class="spotlight-img sprite-crisp" alt="Cycling Pokémon" />
+                    <div class="spotlight-details hidden" id="spotlightDetails">
+                      <div class="spotlight-badges">
+                        <span class="dex-badge spotlight-dex" id="spotlightDex">#001</span>
+                        <span class="shiny-badge hidden" id="spotlightShinyBadge">★ SHINY</span>
+                      </div>
+                      <div class="spotlight-label" id="spotlightLabel">Bulbasaur</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Multi-Pick Party / Team Reveal Stage (Roll 3 / Roll 6) -->
+              <div class="party-stage hidden" id="partyStage" aria-live="polite">
+                <div class="party-grid" id="partyGrid"></div>
+              </div>
+            </div>
+
+            <div class="bezel-footer" aria-hidden="true">
+              <span class="bezel-led"></span>
+              <span class="bezel-model">MODEL NO. DMG-DEX</span>
+              <span class="bezel-vents">
+                <span></span><span></span><span></span><span></span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Controls (always hidden in OBS overlay mode) -->
+          <div class="controls-bar" id="controlsBar">
+            <button type="button" class="btn btn-primary btn-spin" id="spinBtn">
+              <span class="spin-btn-label">Pick Random Pokémon</span>
+              <kbd class="kbd-hint">SPACE</kbd>
+            </button>
+
+            <div class="toggle-group">
+              <label class="timing-select-wrap" for="rollCountSelect" title="Roll 1 Pokémon, a trio of 3, or a full party of 6">
+                <span>ROLL</span>
+                <select id="rollCountSelect" class="obs-select timing-select" aria-label="Number of Pokémon to roll">
+                  <option value="1" selected>1</option>
+                  <option value="3">Party (3)</option>
+                  <option value="6">Team (6)</option>
+                </select>
+              </label>
+
+              <label class="timing-select-wrap" for="spriteGenSelect" title="Choose PokeAPI sprite generation">
+                <span>SPRITES</span>
+                <select id="spriteGenSelect" class="obs-select timing-select" aria-label="Sprite generation">
+                  <option value="default" selected>Default</option>
+                </select>
+              </label>
+
+              <label class="timing-select-wrap" for="spinDurationInput" title="Spin time in seconds (0 = instant, max 30s)">
+                <span>SPIN</span>
+                <input
+                  type="number"
+                  id="spinDurationInput"
+                  class="timing-input"
+                  min="0"
+                  max="30"
+                  step="0.5"
+                  value="4"
+                  aria-label="Spin duration in seconds"
+                />
+                <span class="timing-unit">sec</span>
+              </label>
+
+              <label class="timing-select-wrap" for="shinyModeSelect" title="Shiny sprite mode (Off, All Shiny, or random % chance per spin)">
+                <span>SHINY</span>
+                <select id="shinyModeSelect" class="obs-select timing-select" aria-label="Shiny sprite mode">
+                  <option value="off" selected>Off</option>
+                  <option value="always">All Shiny</option>
+                  <option value="odds">Odds (%)</option>
+                </select>
+              </label>
+
+              <label
+                class="timing-select-wrap hidden"
+                id="shinyOddsWrap"
+                for="shinyOddsInput"
+                title="Percentage chance of rolling a shiny Pokémon (0.1%–100%)"
+              >
+                <input
+                  type="number"
+                  id="shinyOddsInput"
+                  class="timing-input timing-input-sm"
+                  min="0.1"
+                  max="100"
+                  step="0.5"
+                  value="2"
+                  aria-label="Shiny chance percentage"
+                />
+                <span class="timing-unit">%</span>
+              </label>
+
+              <label class="toggle-chip" for="noRepeatsToggle">
+                <input type="checkbox" id="noRepeatsToggle" checked />
+                <span>No Repeats</span>
+              </label>
+            </div>
+          </div>
+
+          <p class="status-message" id="statusMessage" role="status" aria-live="polite"></p>
+        </section>
+      </main>
+    </div>
+
+    <!-- OBS Stream Control Panel (hidden automatically in ?obs=1 mode) -->
     <section class="obs-bar" id="obsBar" aria-label="OBS Stream Controls">
-      <div class="obs-bar-left">
-        <span class="obs-dot" aria-hidden="true"></span>
-        <span class="obs-bar-title">OBS Overlay</span>
-        <span class="obs-bar-hint">See-through &amp; auto-resizes to any OBS source size</span>
+      <div class="obs-bar-top">
+        <div class="obs-bar-left">
+          <span class="obs-dot" aria-hidden="true"></span>
+          <span class="obs-bar-title">OBS STREAM</span>
+          <span class="dock-status" id="obsOverlayCount">0 OBS</span>
+          <span class="obs-norepeats-pill" id="obsNoRepeatsPill">No Repeats: ON</span>
+        </div>
+
+        <div class="obs-bar-actions">
+          <button
+            type="button"
+            class="btn btn-chassis btn-sm hidden"
+            id="obsReshowBtn"
+            title="Pop the last rolled Pokémon back onto the OBS overlay without rolling again"
+            disabled
+          >
+            Re-show Last
+          </button>
+          <button
+            type="button"
+            class="btn btn-chassis btn-sm hidden"
+            id="obsVisibilityBtn"
+            title="Fade the OBS overlay out or back in on stream"
+          >
+            Hide OBS
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary btn-obs-spin hidden"
+            id="remoteSpinBtn"
+            title="Trigger a live spin on all connected OBS Browser Sources"
+          >
+            ▶ Trigger OBS Spin
+          </button>
+        </div>
       </div>
-      <div class="obs-bar-actions">
-        <label class="obs-scale-control" for="sizeSlider" title="Resize overlay preview">
-          <span>Size</span>
-          <input type="range" id="sizeSlider" min="50" max="150" value="100" step="5" />
-          <span id="sizeValue">100%</span>
+
+      <div class="obs-bar-bottom">
+        <div class="obs-link-group">
+          <span class="obs-group-label">SEPARATE PAGES</span>
+          <a
+            href="./?obs=1"
+            target="_blank"
+            rel="noopener"
+            class="btn btn-page-link btn-sm"
+            id="openObsBtn"
+            title="Opens the transparent OBS Overlay page in a new tab"
+          >
+            Open OBS Overlay Page ↗
+          </a>
+          <a
+            href="./?dock=1"
+            class="btn btn-chassis btn-sm"
+            id="openDockLink"
+            title="Switch to the compact OBS Control Dock page"
+          >
+            Open Dock Page →
+          </a>
+        </div>
+
+        <div class="obs-copy-group">
+          <select
+            id="obsBgSelect"
+            class="obs-select"
+            aria-label="OBS overlay background"
+            title="Background colour used on the separate OBS Overlay page"
+          >
+            <option value="transparent" selected>OBS BG: Transparent</option>
+          </select>
+          <select
+            id="obsAlignSelect"
+            class="obs-select"
+            aria-label="OBS overlay vertical alignment"
+            title="Anchor position of the overlay inside the OBS Browser Source"
+          >
+            <option value="centre" selected>Align: Centre</option>
+          </select>
+          <button type="button" class="btn btn-secondary btn-xs" id="copyObsUrlBtn">
+            Copy Overlay URL
+          </button>
+          <button type="button" class="btn btn-secondary btn-xs" id="copyDockUrlBtn">
+            Copy Dock URL
+          </button>
+        </div>
+      </div>
+
+      <div class="obs-toggles-row" aria-label="OBS Display Options">
+        <span class="obs-group-label">OBS DISPLAY</span>
+        <label
+          class="toggle-chip toggle-chip-xs obs-cards-toggle"
+          for="obsTransparentCardsToggle"
+          title="Make the white card backgrounds transparent on the OBS overlay"
+        >
+          <input type="checkbox" id="obsTransparentCardsToggle" />
+          <span>Transparent Cards</span>
         </label>
-        <select id="bgSelect" class="obs-select" aria-label="Background mode">
-          <option value="transparent">BG: See-Through</option>
-          <option value="dark">BG: Dark</option>
-          <option value="green">BG: Chroma Green</option>
-        </select>
-        <button type="button" class="btn btn-secondary btn-xs" id="copyObsUrlBtn">
-          Copy Overlay URL
-        </button>
-        <button type="button" class="btn btn-secondary btn-xs" id="copyDockUrlBtn">
-          Copy Dock URL
-        </button>
-        <button type="button" class="btn btn-secondary btn-xs" id="openObsBtn">
-          Open OBS View
-        </button>
-        <button type="button" class="btn btn-primary btn-xs hidden" id="remoteSpinBtn" title="Trigger spin on connected OBS Browser Source">
-          Trigger OBS Spin
-        </button>
+        <label
+          class="toggle-chip toggle-chip-xs obs-cards-toggle"
+          for="obsBorderlessCardsToggle"
+          title="Remove card borders and frames on the OBS overlay for floating sprites"
+        >
+          <input type="checkbox" id="obsBorderlessCardsToggle" />
+          <span>Borderless Cards</span>
+        </label>
+        <label
+          class="toggle-chip toggle-chip-xs obs-cards-toggle"
+          for="obsHideDexToggle"
+          title="Hide the #001 Dex number on the OBS overlay"
+        >
+          <input type="checkbox" id="obsHideDexToggle" />
+          <span>Hide #Dex</span>
+        </label>
+        <label
+          class="toggle-chip toggle-chip-xs obs-cards-toggle"
+          for="obsHideNameToggle"
+          title="Hide the Pokémon name on the OBS overlay (sprite-only)"
+        >
+          <input type="checkbox" id="obsHideNameToggle" />
+          <span>Hide Name</span>
+        </label>
+        <label
+          class="toggle-chip toggle-chip-xs obs-cards-toggle"
+          for="obsHidePointerToggle"
+          title="Hide the yellow centre needle and pointer triangles on OBS roulette"
+        >
+          <input type="checkbox" id="obsHidePointerToggle" />
+          <span>Hide Pointer</span>
+        </label>
+        <label
+          class="toggle-chip toggle-chip-xs obs-cards-toggle"
+          for="obsShowCounterToggle"
+          title="Show a compact remaining count badge on the OBS overlay"
+        >
+          <input type="checkbox" id="obsShowCounterToggle" />
+          <span>Show Counter</span>
+        </label>
+        <div
+          class="toggle-chip toggle-chip-xs obs-autohide-control"
+          title="Automatically fade the OBS overlay out after revealing the winner"
+        >
+          <label class="obs-autohide-label" for="obsAutoHideToggle">
+            <input type="checkbox" id="obsAutoHideToggle" />
+            <span>Auto-Hide</span>
+          </label>
+          <span class="obs-autohide-seconds hidden" id="obsAutoHideSecondsWrap">
+            <input
+              type="number"
+              id="obsAutoHideInput"
+              class="timing-input timing-input-xs"
+              min="0.5"
+              max="60"
+              step="0.5"
+              value="5"
+              aria-label="OBS auto-hide delay in seconds"
+            />
+            <span class="timing-unit">sec</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="obs-toggles-row obs-customise-row" aria-label="OBS Custom Banner and Text Colour">
+        <span class="obs-group-label">OBS STYLE</span>
+        <label class="obs-banner-field" for="obsBannerInput" title="Optional title text shown above the OBS overlay (leave blank to hide)">
+          <span>Banner</span>
+          <input
+            type="text"
+            id="obsBannerInput"
+            class="obs-text-input"
+            maxlength="48"
+            placeholder="Optional OBS banner text…"
+            aria-label="Custom OBS banner text"
+          />
+        </label>
+        <div class="obs-colour-field" title="Custom text colour for OBS card names, counter, and banner">
+          <label class="obs-colour-label" for="obsTextColourInput">
+            <span>Text Colour</span>
+            <input type="color" id="obsTextColourInput" class="obs-colour-input" value="#fffdf6" aria-label="OBS text colour" />
+          </label>
+          <button type="button" class="btn btn-secondary btn-xs" id="resetObsTextColourBtn" disabled>
+            Reset
+          </button>
+        </div>
+        <span class="obs-hotkeys-hint" aria-label="Keyboard shortcuts">
+          Keys: <kbd>T</kbd> OBS Spin · <kbd>H</kbd> Hide/Show · <kbd>R</kbd> Re-show · <kbd>U</kbd> Undo
+        </span>
+      </div>
+
+      <div class="obs-layout-bar" id="obsLayoutBar" aria-label="OBS Overlay Size and Scale Controls">
+        <div class="obs-layout-header">
+          <span class="obs-group-label">OBS ITEM SIZE &amp; SCALE (LIVE)</span>
+          <button type="button" class="btn btn-secondary btn-xs" id="resetObsLayoutBtn" disabled>
+            Reset Size
+          </button>
+        </div>
+
+        <div class="obs-slider-grid">
+          <label class="obs-slider-field" for="obsScaleInput" title="Overall scale multiplier on top of OBS auto-fit">
+            <span class="obs-slider-meta">
+              <span>Overlay Scale</span>
+              <output class="obs-slider-val" id="obsScaleValue" for="obsScaleInput">100%</output>
+            </span>
+            <input type="range" id="obsScaleInput" class="obs-range" min="0.5" max="2" step="0.05" value="1" />
+          </label>
+
+          <label class="obs-slider-field" for="obsWidthInput" title="Horizontal strip width of the OBS overlay in pixels">
+            <span class="obs-slider-meta">
+              <span>Reel Width</span>
+              <output class="obs-slider-val" id="obsWidthValue" for="obsWidthInput">780px</output>
+            </span>
+            <input type="range" id="obsWidthInput" class="obs-range" min="400" max="1200" step="20" value="780" />
+          </label>
+
+          <label class="obs-slider-field" for="obsItemScaleInput" title="Size of the Pokémon cards, sprites, and shuffle box on OBS">
+            <span class="obs-slider-meta">
+              <span>Card Size</span>
+              <output class="obs-slider-val" id="obsItemScaleValue" for="obsItemScaleInput">100%</output>
+            </span>
+            <input type="range" id="obsItemScaleInput" class="obs-range" min="0.7" max="1.6" step="0.05" value="1" />
+          </label>
+
+          <label class="obs-slider-field" for="obsRevealScaleInput" title="Size of the expanded winner reveal card on OBS">
+            <span class="obs-slider-meta">
+              <span>Reveal Size</span>
+              <output class="obs-slider-val" id="obsRevealScaleValue" for="obsRevealScaleInput">100%</output>
+            </span>
+            <input type="range" id="obsRevealScaleInput" class="obs-range" min="0.7" max="1.6" step="0.05" value="1" />
+          </label>
+        </div>
       </div>
     </section>
 
-    <!-- Main Overlay Container (this is the ONLY block rendered in ?obs=1 mode) -->
-    <main class="overlay-widget" id="overlayWidget">
-      <section class="stage-card">
-        <div class="stage-header" id="stageHeader">
-          <div class="mode-tabs" role="tablist" aria-label="Animation Mode">
-            <button type="button" class="mode-tab active" data-mode="roulette" role="tab" aria-selected="true">
-              Roulette Reel
-            </button>
-            <button type="button" class="mode-tab" data-mode="spotlight" role="tab" aria-selected="false">
-              Spotlight Shuffle
-            </button>
-          </div>
-
-          <div class="stage-meta">
-            <span class="pool-badge" id="poolBadge">151 / 151 left</span>
-            <button type="button" class="btn btn-ghost btn-xs hidden" id="resetPoolBtn">
-              Reset Pool
-            </button>
-          </div>
-        </div>
-
-        <!-- Virtualized 9-Tile Roulette Reel -->
-        <div class="roulette-stage" id="rouletteStage">
-          <div class="roulette-pointer top" aria-hidden="true"></div>
-          <div class="roulette-centerline" aria-hidden="true"></div>
-          <div class="roulette-viewport" id="rouletteViewport">
-            <div class="roulette-track" id="rouletteTrack"></div>
-          </div>
-          <div class="roulette-pointer bottom" aria-hidden="true"></div>
-        </div>
-
-        <!-- Spotlight Shuffle Stage -->
-        <div class="spotlight-stage hidden" id="spotlightStage">
-          <div class="spotlight-ring" id="spotlightRing">
-            <div class="spotlight-inner">
-              <img id="spotlightImg" class="spotlight-img sprite-crisp" alt="Cycling Pokémon" />
-              <div class="spotlight-label" id="spotlightLabel">Ready</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Winner Broadcast Banner (compact, always crisp on OBS) -->
-        <div class="winner-banner" id="winnerBanner" aria-live="polite">
-          <div class="winner-empty" id="winnerEmpty">
-            <span class="winner-empty-icon" aria-hidden="true">?</span>
-            <span class="winner-empty-text">Press <strong>Spin</strong> or <kbd>Space</kbd> to choose a Pokémon</span>
-          </div>
-
-          <div class="winner-content hidden" id="winnerContent">
-            <div class="winner-sprite-box">
-              <div class="winner-ring-pulse" id="winnerRingPulse" aria-hidden="true"></div>
-              <img id="resultImg" class="result-img sprite-crisp" alt="" />
-            </div>
-
-            <div class="winner-info">
-              <div class="winner-badges">
-                <span class="dex-badge" id="resultDex">#001</span>
-                <span class="type-badge" id="resultType">Grass</span>
-              </div>
-              <h2 class="result-name" id="resultName">Bulbasaur</h2>
-              <div class="result-filename" id="resultFilename">001-bulbasaur.png</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Controls (hidden when ?controls=0 in OBS) -->
-        <div class="controls-bar" id="controlsBar">
-          <button type="button" class="btn btn-primary btn-spin" id="spinBtn">
-            <span class="spin-btn-label">Pick Random Pokémon</span>
-            <kbd class="kbd-hint">Space</kbd>
-          </button>
-
-          <div class="toggle-group">
-            <label class="toggle-chip" for="noRepeatsToggle">
-              <input type="checkbox" id="noRepeatsToggle" />
-              <span>No Repeats</span>
-            </label>
-
-            <label class="toggle-chip" for="soundToggle">
-              <input type="checkbox" id="soundToggle" checked />
-              <span>Sound</span>
-            </label>
-          </div>
-        </div>
-
-        <p class="status-message" id="statusMessage" role="status" aria-live="polite"></p>
-      </section>
-    </main>
-
-    <!-- Lightweight Recent Picks (hidden automatically in ?obs=1 mode) -->
+    <!-- PC Box Recent Picks (hidden automatically in ?obs=1 mode) -->
     <section class="history-card" id="historyCard">
       <div class="history-header">
-        <h3>Recent Picks <span class="history-count" id="historyCount">(0)</span></h3>
-        <button type="button" class="btn btn-ghost btn-xs hidden" id="clearHistoryBtn">Clear</button>
+        <h3>RECENT PICKS <span class="history-count" id="historyCount">(0)</span></h3>
+        <div class="history-actions">
+          <button type="button" class="btn btn-secondary btn-xs hidden" id="copyHistoryBtn" title="Copy recent picks to clipboard">
+            Copy List
+          </button>
+          <button type="button" class="btn btn-secondary btn-xs hidden" id="clearHistoryBtn">Clear</button>
+        </div>
       </div>
       <div class="history-strip" id="historyStrip">
-        <p class="history-placeholder">Your rolled Pokémon will appear here.</p>
+        <p class="history-placeholder">Rolled Pokémon will appear here.</p>
       </div>
     </section>
   </div>
 
-  <script src="data/pokemon-data.js"></script>
-  <script src="app.js"></script>
+  <!-- Pool Editor Modal -->
+  <div class="confirm-modal hidden" id="poolModal" role="dialog" aria-modal="true" aria-labelledby="poolModalTitle">
+    <div class="confirm-dialog pool-dialog">
+      <div class="pool-dialog-header">
+        <div>
+          <h2 class="confirm-title" id="poolModalTitle">Edit Remaining Pool</h2>
+          <p class="pool-dialog-sub" id="poolModalCount">151 / 151 remaining</p>
+        </div>
+        <div class="pool-header-actions">
+          <button type="button" class="btn btn-secondary btn-xs" id="poolCopyRolledBtn" title="Copy rolled Pokémon names to clipboard">
+            Copy Rolled
+          </button>
+          <button type="button" class="btn btn-secondary btn-xs" id="poolCopyRemainingBtn" title="Copy remaining Pokémon names to clipboard">
+            Copy Remaining
+          </button>
+          <button type="button" class="btn btn-secondary btn-xs" id="poolExportBtn" title="Download current pool progress as a JSON save file">
+            Export Save
+          </button>
+          <button type="button" class="btn btn-secondary btn-xs" id="poolImportBtn" title="Load a previously exported JSON pool save file">
+            Import Save
+          </button>
+          <input type="file" id="poolImportInput" accept=".json,application/json" hidden />
+          <button type="button" class="btn btn-secondary btn-xs" id="poolModalCloseBtn">
+            Close
+          </button>
+        </div>
+      </div>
+
+      <div class="pool-toolbar">
+        <input
+          type="search"
+          id="poolSearchInput"
+          class="pool-search-input"
+          placeholder="Search by name or #number…"
+          aria-label="Filter pool"
+        />
+        <div class="pool-filter-tabs" role="tablist" aria-label="Pool filter">
+          <button type="button" class="pool-filter-tab active" data-filter="all" role="tab" aria-selected="true">All</button>
+          <button type="button" class="pool-filter-tab" data-filter="remaining" role="tab" aria-selected="false">Remaining</button>
+          <button type="button" class="pool-filter-tab" data-filter="removed" role="tab" aria-selected="false">Removed</button>
+          <button type="button" class="pool-filter-tab" data-filter="legendary" role="tab" aria-selected="false">Legendary</button>
+          <button type="button" class="pool-filter-tab" data-filter="mythical" role="tab" aria-selected="false">Mythical</button>
+        </div>
+      </div>
+
+      <div class="pool-type-filters" id="poolTypeFilters" aria-label="Filter by Pokémon type"></div>
+
+      <div class="pool-bulk-actions">
+        <span class="pool-hint">Ticked = available to roll</span>
+        <div class="pool-bulk-buttons">
+          <button type="button" class="btn btn-secondary btn-xs" id="poolRestoreShownBtn">
+            Restore Shown
+          </button>
+          <button type="button" class="btn btn-secondary btn-xs" id="poolExcludeShownBtn">
+            Exclude Shown
+          </button>
+          <button type="button" class="btn btn-secondary btn-xs" id="poolSelectAllBtn">
+            Restore All
+          </button>
+          <button type="button" class="btn btn-secondary btn-xs" id="poolUnselectAllBtn">
+            Exclude All
+          </button>
+        </div>
+      </div>
+
+      <div class="pool-checklist" id="poolChecklist"></div>
+    </div>
+  </div>
+
+  <!-- Multi-OBS Spin Confirmation Dialog -->
+  <div class="confirm-modal hidden" id="obsConfirmModal" role="dialog" aria-modal="true" aria-labelledby="obsConfirmTitle">
+    <div class="confirm-dialog">
+      <div class="confirm-header">
+        <span class="confirm-icon" aria-hidden="true">!</span>
+        <h2 class="confirm-title" id="obsConfirmTitle">Multiple OBS Overlays Open</h2>
+      </div>
+      <p class="confirm-lead" id="obsConfirmLead"></p>
+      <p class="confirm-reason" id="obsConfirmReason"></p>
+      <div class="confirm-actions">
+        <button type="button" class="btn btn-secondary btn-sm" id="obsConfirmCancelBtn">
+          Cancel
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" id="obsConfirmProceedBtn">
+          Spin Anyway
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>

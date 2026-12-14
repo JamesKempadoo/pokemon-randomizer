@@ -1,0 +1,155 @@
+:root {
+  --font-display: 'VT323', ui-monospace, 'Courier New', monospace;
+  --font-ui: 'Space Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  /* Pokédex Hardware Palette */
+  --desk-bg: #1b1918;
+  --desk-dot: #2a2725;
+  --chassis-red: #c92632;
+  --chassis-red-dark: #9c1a24;
+  --chassis-red-light: #e04752;
+  --bezel-grey: #d8d3c4;
+  --bezel-grey-dark: #b6b09f;
+  --screen-bg: #f3efe0;
+  --screen-dot: #dcd6c2;
+  --card-bg: #fffdf6;
+  --ink: #161314;
+  --ink-muted: #585249;
+  --yellow: #f6c724;
+  --yellow-hover: #ffd647;
+  --yellow-shadow: #b88c00;
+  --lens-blue: #2ea7e0;
+  --led-red: #e53935;
+  --led-yellow: #f6c724;
+  --led-green: #3cb371;
+  --lcd-dark: #1d2820;
+  --lcd-ink: #b9e8a8;
+
+  --accent-colour: #c92632;
+  --tile-width: 132px;
+  --tile-height: 152px;
+  --tile-gap: 12px;
+  --widget-scale: 1;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: var(--font-ui);
+  color: var(--ink);
+  background-color: var(--desk-bg);
+  background-image: radial-gradient(var(--desk-dot) 1px, transparent 1px);
+  background-size: 16px 16px;
+  overflow-x: hidden;
+}
+
+/* OBS Layer Background Modes */
+html.bg-transparent,
+body.bg-transparent {
+  background: transparent !important;
+  background-image: none !important;
+}
+
+html.bg-green,
+body.bg-green {
+  background-color: #00ff00 !important;
+  background-image: none !important;
+}
+
+html.bg-dark,
+body.bg-dark {
+  background-color: var(--desk-bg) !important;
+  background-image: none !important;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.sprite-crisp {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* App Shell — scales smoothly with browser window size */
+.app-shell {
+  width: min(1180px, 94vw);
+  max-width: 1180px;
+  min-width: min(320px, 100%);
+  margin: 0 auto;
+  padding: 20px 16px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Main Pokédex Hardware Unit */
+.pokedex-unit {
+  background: var(--chassis-red);
+  border: 3px solid var(--ink);
+  border-radius: 10px 10px 10px 26px;
+  box-shadow:
+    inset 0 3px 0 var(--chassis-red-light),
+    inset 0 -5px 0 var(--chassis-red-dark),
+    6px 6px 0 #0c0a0b;
+  overflow: hidden;
+}
+
+body.obs-mode .pokedex-unit {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+
+/* OBS Overlay Mode: full-viewport auto-scaling, 100% see-through, zero scrollbars */
+body.obs-mode {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+body.obs-mode.obs-align-top {
+  align-items: flex-start;
+  padding-top: 8px;
+}
+
+body.obs-mode.obs-align-bottom {
+  align-items: flex-end;
+  padding-bottom: 8px;
+}
+
+body.obs-mode .app-shell {
+  max-width: none;
+  min-width: 0;
+  width: auto;
+  padding: 0;
+  margin: 0;
+  gap: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+body.obs-mode .topbar,
+body.obs-mode .obs-bar,
+body.obs-mode .history-card,
+body.obs-mode .stage-header,
+body.obs-mode .gen-bar,
+body.obs-mode .bezel-footer,
+body.obs-mode .controls-bar,
+body.obs-mode .status-message,
+body.obs-mode .confirm-modal {
+  display: none !important;
+}

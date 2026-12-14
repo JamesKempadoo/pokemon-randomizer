@@ -1,19 +1,22 @@
 {
-  "name": "pokemon-randomizer",
+  "name": "pokemon-randomiser",
   "version": "1.0.0",
-  "description": "Visual roulette & shuffle randomizer for the original 151 Gen 1 Pokémon (or any custom image folder/file).",
+  "description": "Visual roulette & shuffle randomiser for Pokémon (or any custom image folder/file), with OBS overlay and dock support.",
   "type": "module",
   "scripts": {
-    "start": "node scripts/serve.mjs",
-    "download-images": "node scripts/download-images.mjs",
-    "sync-images": "node scripts/sync-images.mjs"
+    "start": "node scripts/server/serve.mjs",
+    "stop": "node scripts/server/stop.mjs",
+    "restart": "node scripts/server/restart.mjs",
+    "download-images": "node scripts/assets/download-images.mjs",
+    "sync-images": "node scripts/assets/sync-images.mjs",
+    "fetch-dex": "node scripts/assets/fetch-national-dex.mjs"
   },
   "keywords": [
     "pokemon",
-    "randomizer",
+    "pokedex",
+    "randomiser",
     "roulette",
-    "gen1",
-    "151"
+    "obs"
   ],
   "license": "MIT"
 }

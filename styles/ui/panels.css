@@ -1,0 +1,357 @@
+/* OBS Utility Strip & PC Box History Tray */
+.obs-bar,
+.history-card {
+  background: #262322;
+  color: #f3efe0;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 #0c0a0b;
+}
+
+.obs-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 13px 16px;
+}
+
+.obs-bar-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.obs-bar-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+}
+
+.obs-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--chassis-red);
+  border: 2px solid var(--ink);
+  display: inline-block;
+}
+
+.obs-bar-title {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #fffdf6;
+}
+
+.obs-norepeats-pill {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 3px 7px;
+  border-radius: 3px;
+  border: 2px solid var(--ink);
+  background: var(--lcd-dark);
+  color: var(--lcd-ink);
+}
+
+.obs-norepeats-pill.is-off {
+  background: #3d2424;
+  color: #fca5a5;
+}
+
+.obs-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-obs-hidden {
+  background: #4a3208;
+  color: var(--yellow-hover);
+  box-shadow: inset 0 -2px 0 #2b1d03, 0 3px 0 var(--ink);
+}
+
+.btn-obs-hidden:hover:not(:disabled) {
+  background: #63440d;
+}
+
+.btn-obs-spin {
+  padding: 10px 20px;
+  font-size: 0.9rem;
+  letter-spacing: 0.05em;
+  min-width: 210px;
+}
+
+.obs-bar-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 2px solid #383331;
+}
+
+.obs-link-group,
+.obs-copy-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.obs-group-label {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: #a9a296;
+  margin-right: 2px;
+}
+
+.obs-autohide-control {
+  cursor: default;
+}
+
+.obs-autohide-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.obs-autohide-seconds {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 4px;
+  border-left: 1px solid #4d4643;
+}
+
+.obs-toggles-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 2px solid #383331;
+}
+
+.obs-banner-field,
+.obs-colour-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: #1b1918;
+  border: 2px solid #383331;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #e6e0d0;
+}
+
+.obs-text-input {
+  width: 175px;
+  padding: 3px 7px;
+  border-radius: 3px;
+  border: 2px solid var(--ink);
+  background: var(--card-bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.obs-text-input:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 1px;
+}
+
+.obs-colour-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.obs-colour-input {
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.obs-hotkeys-hint {
+  margin-left: auto;
+  font-size: 0.66rem;
+  color: #a9a296;
+}
+
+.obs-hotkeys-hint kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--ink);
+  border: 1px solid #4d4643;
+  color: var(--yellow);
+  font-family: var(--font-ui);
+  font-size: 0.64rem;
+  font-weight: 700;
+}
+
+.btn-page-link {
+  background: var(--lens-blue);
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 #1b76a8, 0 3px 0 var(--ink);
+}
+
+.btn-page-link:hover:not(:disabled) {
+  background: #4cb9eb;
+}
+
+/* OBS Live Item Resize & Scale Controls */
+.obs-layout-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 2px solid #383331;
+}
+
+.obs-layout-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.obs-slider-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px 14px;
+}
+
+.obs-slider-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 10px;
+  border-radius: 4px;
+  background: #1b1918;
+  border: 2px solid #383331;
+}
+
+.obs-slider-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #e6e0d0;
+}
+
+.obs-slider-val {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  color: var(--yellow);
+}
+
+.obs-range {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--yellow);
+  cursor: pointer;
+}
+
+/* PC Box History Tray */
+.history-card {
+  padding: 12px 14px;
+}
+
+.history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.history-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.history-header h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  color: #fffdf6;
+}
+
+.history-count {
+  color: var(--yellow);
+}
+
+.history-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.history-placeholder {
+  margin: 4px 0;
+  font-size: 0.76rem;
+  color: #9e978b;
+}
+
+.history-chip {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 4px;
+  background: var(--screen-bg);
+  border: 2px solid var(--ink);
+  box-shadow: 0 2px 0 var(--ink);
+  color: var(--ink);
+  cursor: pointer;
+  font-family: var(--font-display);
+}
+
+.history-chip:hover {
+  background: #fff3b0;
+}
+
+.history-chip img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+
+.history-chip-name {
+  font-size: 1.15rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.history-chip.is-shiny {
+  background: #fff3b0;
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--yellow), 0 2px 0 var(--ink);
+}

@@ -1,0 +1,303 @@
+/* Main Stage & Game Boy Screen Bezel */
+.overlay-widget {
+  width: 100%;
+}
+
+body.obs-mode .overlay-widget {
+  width: var(--obs-width, 780px);
+  transform: scale(var(--widget-scale));
+  transform-origin: center center;
+  opacity: 1;
+  transition: opacity 0.45s ease;
+}
+
+body.obs-mode.obs-align-top .overlay-widget {
+  transform-origin: top center;
+}
+
+body.obs-mode.obs-align-bottom .overlay-widget {
+  transform-origin: bottom center;
+}
+
+body.obs-mode.obs-hidden .overlay-widget,
+body.obs-mode.obs-auto-hidden .overlay-widget {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stage-card {
+  padding: 18px 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+  width: 100%;
+  margin: 0 auto;
+}
+
+body.obs-mode .stage-card {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  padding: 8px;
+}
+
+body.obs-mode.panel-dark .stage-card {
+  background: rgba(22, 19, 20, 0.88);
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 2px var(--chassis-red);
+  padding: 14px;
+}
+
+/* Matte Putty Screen Bezel */
+.screen-bezel {
+  background: var(--bezel-grey);
+  border: 3px solid var(--ink);
+  border-radius: 6px 6px 6px 22px;
+  padding: 14px 16px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow:
+    inset 0 2px 0 #ebe7dc,
+    inset 0 -3px 0 var(--bezel-grey-dark);
+}
+
+body.obs-mode .screen-bezel {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+}
+
+.bezel-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 6px 0 12px;
+}
+
+.bezel-led {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--chassis-red);
+  border: 2px solid var(--ink);
+}
+
+.bezel-model {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--ink-muted);
+}
+
+.bezel-vents {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.bezel-vents span {
+  display: block;
+  width: 14px;
+  height: 3px;
+  background: var(--ink);
+  border-radius: 1px;
+}
+
+/* Stage Header (Mode Switch + Pool Counter + Reset) */
+.stage-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mode-tabs {
+  display: inline-flex;
+  background: var(--ink);
+  padding: 2px;
+  border-radius: 4px;
+  gap: 2px;
+}
+
+.mode-tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #b5afa4;
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 5px 11px;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.mode-tab:hover:not(.active) {
+  color: #fffdf6;
+}
+
+.mode-tab.active {
+  background: var(--screen-bg);
+  color: var(--ink);
+}
+
+.stage-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Generation Filter Bar (Main Page) */
+.gen-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.gen-bar-label {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+}
+
+.gen-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.gen-pill {
+  appearance: none;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  background: var(--screen-bg);
+  color: var(--ink-muted);
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  cursor: pointer;
+  line-height: 1.2;
+}
+
+.gen-pill:hover {
+  background: #fffdf6;
+  color: var(--ink);
+}
+
+.gen-pill.active {
+  background: var(--lcd-dark);
+  color: var(--lcd-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.gen-filter-toggles {
+  margin-left: auto;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.gen-legendary-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  border: 2px solid var(--ink);
+  background: var(--screen-bg);
+  color: var(--ink);
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+}
+
+.gen-legendary-toggle input[type='checkbox'] {
+  accent-color: var(--chassis-red);
+  margin: 0;
+  cursor: pointer;
+}
+
+/* Optional Custom OBS Banner Text (OBS Overlay Only) */
+.obs-banner {
+  display: none;
+}
+
+body.obs-mode .obs-banner {
+  display: inline-flex;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 16px;
+  border-radius: 4px;
+  background: rgba(22, 19, 20, 0.88);
+  color: #fffdf6;
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.8);
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+  text-shadow: 1px 1px 0 #161314;
+}
+
+body.obs-mode.obs-custom-text-colour .obs-banner,
+body.obs-mode.obs-custom-text-colour .obs-counter-pill {
+  color: var(--obs-text-colour);
+}
+
+/* Optional Live Remaining Counter (OBS Overlay Only) */
+.obs-counter-pill {
+  display: none;
+}
+
+body.obs-mode .obs-counter-pill {
+  display: inline-flex;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 11px;
+  border-radius: 4px;
+  background: rgba(22, 19, 20, 0.88);
+  color: var(--yellow-hover);
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.75);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+/* Unified Stage Box (Roulette / Shuffle + In-Box Reveal) */
+.stage-box {
+  position: relative;
+  height: clamp(196px, 26vh, 260px);
+}
+
+body.obs-mode .stage-box {
+  height: var(--obs-stage-height, 192px);
+}
+
+.stage-box .roulette-stage {
+  transition: opacity 0.22s ease;
+}
+
+.stage-box.has-winner .roulette-stage,
+.stage-box.has-party .roulette-stage,
+.stage-box.has-party .spotlight-stage {
+  opacity: 0;
+  pointer-events: none;
+}

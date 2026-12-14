@@ -1,0 +1,141 @@
+/* Pokédex Top Crown Header */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px 12px;
+  background: var(--chassis-red);
+  border-bottom: 3px solid var(--ink);
+  box-shadow: inset 0 -3px 0 var(--chassis-red-dark);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.dex-hardware-lights {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.dex-lens {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--lens-blue);
+  border: 3px solid var(--ink);
+  box-shadow:
+    0 0 0 3px #f3efe0,
+    0 0 0 5px var(--ink),
+    inset -4px -4px 0 #1b76a8;
+  flex-shrink: 0;
+}
+
+.dex-lens::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 7px;
+  width: 11px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d8f4ff;
+  transform: rotate(-28deg);
+}
+
+.dex-lens-sm {
+  width: 24px;
+  height: 24px;
+  border-width: 2px;
+  box-shadow:
+    0 0 0 2px #f3efe0,
+    0 0 0 4px var(--ink),
+    inset -2px -2px 0 #1b76a8;
+}
+
+.dex-lens-sm::after {
+  top: 3px;
+  left: 4px;
+  width: 6px;
+  height: 4px;
+}
+
+.dex-leds {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-top: 2px;
+}
+
+.dex-led {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.45);
+}
+
+.led-red {
+  background: var(--led-red);
+}
+
+.led-yellow {
+  background: var(--led-yellow);
+}
+
+.led-green {
+  background: var(--led-green);
+}
+
+.brand-text h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  line-height: 0.92;
+  color: #fffdf6;
+  text-shadow: 2px 2px 0 var(--ink);
+}
+
+.subtitle {
+  margin: 2px 0 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: #ffe3e5;
+}
+
+.source-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.source-pill {
+  padding: 4px 9px;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  letter-spacing: 0.03em;
+  color: var(--lcd-ink);
+  background: var(--lcd-dark);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  max-width: 230px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.source-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

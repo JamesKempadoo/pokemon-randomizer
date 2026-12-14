@@ -1,0 +1,239 @@
+/* Virtualised Roulette Reel Stage */
+.roulette-stage {
+  position: relative;
+  height: 100%;
+  border-radius: 4px;
+  background-color: var(--screen-bg);
+  background-image: radial-gradient(var(--screen-dot) 1px, transparent 1px);
+  background-size: 10px 10px;
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 3px 0 rgba(22, 19, 20, 0.14);
+  overflow: hidden;
+  contain: layout paint;
+}
+
+body.obs-mode .roulette-stage {
+  background: transparent;
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.roulette-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
+}
+
+.roulette-track {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.roulette-centreline {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 3px;
+  transform: translateX(-50%);
+  background: var(--chassis-red);
+  z-index: 4;
+  pointer-events: none;
+}
+
+.roulette-pointer {
+  position: absolute;
+  left: 50%;
+  width: 0;
+  height: 0;
+  transform: translateX(-50%);
+  z-index: 5;
+  pointer-events: none;
+}
+
+.roulette-pointer.top {
+  top: 0;
+  border-left: 10px solid transparent;
+  border-right: 10px solid transparent;
+  border-top: 13px solid var(--ink);
+}
+
+.roulette-pointer.bottom {
+  bottom: 0;
+  border-left: 10px solid transparent;
+  border-right: 10px solid transparent;
+  border-bottom: 13px solid var(--ink);
+}
+
+body.obs-mode .roulette-pointer.top {
+  border-top-color: var(--yellow);
+}
+
+body.obs-mode .roulette-pointer.bottom {
+  border-bottom-color: var(--yellow);
+}
+
+body.obs-mode .roulette-centreline {
+  background: var(--yellow);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.reel-tile {
+  position: absolute;
+  top: 50%;
+  margin-top: calc(var(--tile-height) / -2);
+  left: 0;
+  width: var(--tile-width);
+  height: var(--tile-height);
+  border-radius: 4px;
+  background: var(--card-bg);
+  border: 2px solid var(--ink);
+  border-top: 5px solid var(--accent-colour);
+  box-shadow: 0 3px 0 var(--ink);
+  padding: 5px 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  will-change: transform;
+  contain: layout style paint;
+}
+
+body.obs-mode .reel-tile {
+  background: rgba(255, 253, 246, 0.94);
+  border: 3px solid var(--ink);
+  border-top: 5px solid var(--accent-colour);
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.85);
+}
+
+.reel-tile-id {
+  align-self: flex-start;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  line-height: 1;
+  color: var(--ink-muted);
+}
+
+.reel-tile-img {
+  width: 92px;
+  height: 92px;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.reel-tile-name {
+  width: 100%;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.reel-tile.winner {
+  border: 3px solid var(--ink);
+  background: var(--card-bg);
+  box-shadow: inset 0 0 0 4px var(--accent-colour), 0 3px 0 var(--ink);
+}
+
+body.obs-mode .reel-tile-id {
+  font-size: calc(1.05rem * var(--obs-item-scale, 1));
+}
+
+body.obs-mode .reel-tile-img {
+  width: calc(92px * var(--obs-item-scale, 1));
+  height: calc(92px * var(--obs-item-scale, 1));
+}
+
+body.obs-mode .reel-tile-name {
+  font-size: calc(1.25rem * var(--obs-item-scale, 1));
+}
+
+/* Transparent Card Interior Option (OBS Overlay) */
+body.obs-mode.obs-cards-transparent .reel-tile,
+body.obs-mode.obs-cards-transparent .reel-tile.winner {
+  background: transparent;
+}
+
+body.obs-mode.obs-cards-transparent .reel-tile-id,
+body.obs-mode.obs-cards-transparent .reel-tile-name {
+  color: #fffdf6;
+  text-shadow:
+    0 2px 0 #161314,
+    1px 0 0 #161314,
+    -1px 0 0 #161314,
+    0 -1px 0 #161314;
+}
+
+body.obs-mode.obs-cards-transparent .reel-tile-img {
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.7));
+}
+
+/* Borderless / Floating OBS Cards Option */
+body.obs-mode.obs-cards-borderless .reel-tile,
+body.obs-mode.obs-cards-borderless .reel-tile.winner {
+  border-color: transparent;
+  border-top-color: transparent;
+  box-shadow: none;
+}
+
+.reel-tile.is-shiny {
+  box-shadow: inset 0 0 0 3px var(--yellow), 0 3px 0 var(--ink);
+}
+
+.reel-tile.is-shiny .reel-tile-id {
+  color: #b8860b;
+  font-weight: 700;
+}
+
+body.obs-mode.obs-cards-transparent .reel-tile.is-shiny .reel-tile-id {
+  color: var(--yellow-hover);
+}
+
+body.obs-mode.obs-custom-text-colour .reel-tile-id,
+body.obs-mode.obs-custom-text-colour .reel-tile-name {
+  color: var(--obs-text-colour);
+}
+
+/* OBS Minimal / Hide Element Toggles */
+body.obs-mode.obs-hide-dex .reel-tile-id {
+  display: none;
+}
+
+body.obs-mode.obs-hide-name .reel-tile-name {
+  display: none;
+}
+
+body.obs-mode.obs-hide-dex.obs-hide-name .reel-tile {
+  justify-content: center;
+}
+
+body.obs-mode.obs-hide-pointer .roulette-pointer,
+body.obs-mode.obs-hide-pointer .roulette-centreline {
+  display: none !important;
+  visibility: hidden !important;
+}
+
+@media (max-width: 560px) {
+  :root {
+    --tile-width: 112px;
+    --tile-height: 140px;
+    --tile-gap: 10px;
+  }
+
+  .reel-tile-img {
+    width: 78px;
+    height: 78px;
+  }
+}
