@@ -1,3 +1,4 @@
+import { parseBackupPayload } from '../core/backup.js';
 import { IMAGE_EXT_REGEX } from '../core/config.js';
 import { extractEntriesFromJson, formatNameFromFilename, normaliseItem } from '../core/data.js';
 import { isHttpOrigin } from '../core/storage.js';
@@ -37,14 +38,7 @@ export function createDatasetLoaders({ objectUrlCache, applyDataset, onImportBac
     if (!file) return;
     try {
       const parsed = JSON.parse(await file.text());
-      const isBackup =
-        parsed &&
-        typeof parsed === 'object' &&
-        !Array.isArray(parsed) &&
-        (parsed.app === 'pokedex-randomiser' ||
-          Array.isArray(parsed.removed) ||
-          (parsed.pool && Array.isArray(parsed.pool.removed)));
-      if (isBackup && onImportBackup) {
+      if (parseBackupPayload(parsed) && onImportBackup) {
         await onImportBackup(file);
         return;
       }

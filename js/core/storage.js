@@ -327,6 +327,12 @@ export function loadShinyLocal() {
   };
 }
 
+async function fetchJson(endpoint, options) {
+  const res = await fetch(endpoint, options);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
 function postJsonFireAndForget(endpoint, payload) {
   if (!hasServerApi()) return;
   fetch(endpoint, {
@@ -418,14 +424,14 @@ export function postResult(payload) {
   }
   postLocalBusMessage('result', {
     lastResult,
-    removed: loadRemovedIdsLocal('data/pokemon.json')
+    removed: loadRemovedIdsLocal('data/pokemon.json'),
+    rollOrder: loadRollStackLocal('data/pokemon.json')
   });
 }
 
 export async function postResetPool() {
   if (hasServerApi()) {
-    const res = await fetch('/api/reset-pool', { method: 'POST' });
-    return res.json();
+    return fetchJson('/api/reset-pool', { method: 'POST' });
   }
   saveRemovedIdsLocal('data/pokemon.json', []);
   saveRollStackLocal('data/pokemon.json', []);
@@ -441,8 +447,7 @@ export async function postResetPool() {
 
 export async function postUndoLast() {
   if (hasServerApi()) {
-    const res = await fetch('/api/undo-last', { method: 'POST' });
-    return res.json();
+    return fetchJson('/api/undo-last', { method: 'POST' });
   }
   const source = 'data/pokemon.json';
   const removed = loadRemovedIdsLocal(source);
@@ -490,8 +495,7 @@ export async function postUndoLast() {
 
 export async function postReshowLast(overlayCount = 0) {
   if (hasServerApi()) {
-    const res = await fetch('/api/reshow-last', { method: 'POST' });
-    return res.json();
+    return fetchJson('/api/reshow-last', { method: 'POST' });
   }
   const last = loadLastResultLocal();
   if (last && (last.name || Array.isArray(last.team))) {
@@ -516,16 +520,20 @@ export function postClearHistory() {
   postLocalBusMessage('history-cleared', { ts: Date.now() });
 }
 
-export async function postPoolRemoved(removedIds) {
+export async function postPoolRemoved(removedIds, rollOrderIds) {
   if (hasServerApi()) {
-    const res = await fetch('/api/pool', {
+    const body = { removed: removedIds };
+    if (Array.isArray(rollOrderIds)) body.rollOrder = rollOrderIds;
+    return fetchJson('/api/pool', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ removed: removedIds })
+      body: JSON.stringify(body)
     });
-    return res.json();
   }
-  postLocalBusMessage('pool-update', { removed: removedIds });
+  postLocalBusMessage('pool-update', {
+    removed: removedIds,
+    rollOrder: Array.isArray(rollOrderIds) ? rollOrderIds : undefined
+  });
   return { ok: true, removed: removedIds };
 }
 
@@ -549,8 +557,7 @@ export async function postTriggerSpin(
     if (count != null && Number(count) > 1) {
       qs.set('count', String(count));
     }
-    const res = await fetch(`/api/spin?${qs.toString()}`, { method: 'POST' });
-    return res.json();
+    return fetchJson(`/api/spin?${qs.toString()}`, { method: 'POST' });
   }
 
   const savedShiny = loadShinyLocal();

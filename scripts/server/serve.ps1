@@ -978,13 +978,18 @@ try {
             }
           }
           Save-PoolState
-          Send-SseToClients 'pool-update' @{ removed = @($script:RemovedList.ToArray()); undoneId = $undoneId }
+          Send-SseToClients 'pool-update' @{
+            removed   = @($script:RemovedList.ToArray())
+            rollOrder = @($script:RollOrder.ToArray())
+            undoneId  = $undoneId
+          }
           Broadcast-Status
         }
         Send-JsonResponse $client $stream 200 ([ordered]@{
-          ok       = $true
-          undoneId = $undoneId
-          removed  = @($script:RemovedList.ToArray())
+          ok        = $true
+          undoneId  = $undoneId
+          removed   = @($script:RemovedList.ToArray())
+          rollOrder = @($script:RollOrder.ToArray())
         })
         continue
       }
@@ -1042,11 +1047,25 @@ try {
           foreach ($s in $sorted) { $script:RemovedList.Add([string]$s) }
 
           $newOrder = New-Object 'System.Collections.Generic.List[string]'
-          foreach ($s in $script:RollOrder) {
-            if ($nextSeen.ContainsKey($s)) { $newOrder.Add($s) }
-          }
-          foreach ($s in $script:RemovedList) {
-            if (-not $prevSet.ContainsKey($s)) { $newOrder.Add($s) }
+          if ($body.PSObject.Properties['rollOrder'] -and $null -ne $body.rollOrder) {
+            $orderSeen = @{}
+            foreach ($item in @($body.rollOrder)) {
+              $s = [string]$item
+              if ($s -and $nextSeen.ContainsKey($s) -and (-not $orderSeen.ContainsKey($s))) {
+                $orderSeen[$s] = $true
+                $newOrder.Add($s)
+              }
+            }
+            foreach ($s in $script:RemovedList) {
+              if (-not $orderSeen.ContainsKey($s)) { $newOrder.Add($s) }
+            }
+          } else {
+            foreach ($s in $script:RollOrder) {
+              if ($nextSeen.ContainsKey($s)) { $newOrder.Add($s) }
+            }
+            foreach ($s in $script:RemovedList) {
+              if (-not $prevSet.ContainsKey($s)) { $newOrder.Add($s) }
+            }
           }
           $script:RollOrder = $newOrder
           if ($script:RemovedList.Count -eq 0) {
@@ -1054,7 +1073,10 @@ try {
             Write-LastPickFile $null
           }
           Save-PoolState
-          Send-SseToClients 'pool-update' @{ removed = @($script:RemovedList.ToArray()) }
+          Send-SseToClients 'pool-update' @{
+            removed   = @($script:RemovedList.ToArray())
+            rollOrder = @($script:RollOrder.ToArray())
+          }
           Broadcast-Status
         }
         Send-JsonResponse $client $stream 200 ([ordered]@{
@@ -1145,7 +1167,10 @@ try {
           Save-PoolState
           Write-LastPickFile $script:LastResult
           if ($poolChanged) {
-            Send-SseToClients 'pool-update' @{ removed = @($script:RemovedList.ToArray()) }
+            Send-SseToClients 'pool-update' @{
+              removed   = @($script:RemovedList.ToArray())
+              rollOrder = @($script:RollOrder.ToArray())
+            }
           }
           Broadcast-Status
         }

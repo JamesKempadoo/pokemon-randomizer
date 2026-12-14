@@ -652,6 +652,7 @@ async function bootApp() {
     explicit,
     actions: {
       applyRemovedIds: (ids) => poolCtrl.applyRemovedIds(ids),
+      applyRollStackIds: (ids) => poolCtrl.applyRollStackIds(ids),
       savePoolLocal: () => poolCtrl.savePoolLocal(),
       updatePoolBadge: () => poolCtrl.updatePoolBadge(),
       updateNoRepeatsPill: controls.updateNoRepeatsPill,

@@ -27,10 +27,16 @@ export function createHistoryController({ dom, state, isObsMode, stage, objectUr
         (entry.id != null && byId.get(Number(entry.id))) ||
         (entry.name && byName.get(entry.name));
       if (matched) {
+        const parsedTime =
+          typeof entry.pickedAt === 'number'
+            ? entry.pickedAt
+            : typeof entry.pickedAt === 'string' && !Number.isNaN(Date.parse(entry.pickedAt))
+              ? Date.parse(entry.pickedAt)
+              : Date.now();
         resolved.push({
           item: matched,
           shiny: Boolean(entry.shiny),
-          pickedAt: entry.pickedAt || Date.now()
+          pickedAt: parsedTime
         });
       }
       if (resolved.length >= MAX_HISTORY) break;

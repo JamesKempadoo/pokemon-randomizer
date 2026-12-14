@@ -579,10 +579,19 @@ async function handleApiRequest(req, res, reqUrl) {
         await writeLastPickFile(poolState.lastResult);
       }
       await savePoolState();
-      broadcast(allClients, 'pool-update', { removed: poolState.removed, undoneId });
+      broadcast(allClients, 'pool-update', {
+        removed: poolState.removed,
+        rollOrder: poolState.rollOrder,
+        undoneId
+      });
       broadcastStatus();
     }
-    sendJson(res, 200, { ok: true, undoneId, removed: poolState.removed });
+    sendJson(res, 200, {
+      ok: true,
+      undoneId,
+      removed: poolState.removed,
+      rollOrder: poolState.rollOrder
+    });
     return true;
   }
 
@@ -621,16 +630,34 @@ async function handleApiRequest(req, res, reqUrl) {
       const nextSet = new Set(nextRemoved);
       const prevSet = new Set(poolState.removed);
       poolState.removed = nextRemoved;
-      poolState.rollOrder = poolState.rollOrder.filter((id) => nextSet.has(id));
-      for (const id of nextRemoved) {
-        if (!prevSet.has(id)) poolState.rollOrder.push(id);
+      if (Array.isArray(payload.rollOrder)) {
+        const explicitOrder = Array.from(
+          new Set(
+            payload.rollOrder
+              .map((v) => String(v).slice(0, 64))
+              .filter((id) => id && nextSet.has(id))
+          )
+        );
+        const explicitSet = new Set(explicitOrder);
+        for (const id of nextRemoved) {
+          if (!explicitSet.has(id)) explicitOrder.push(id);
+        }
+        poolState.rollOrder = explicitOrder;
+      } else {
+        poolState.rollOrder = poolState.rollOrder.filter((id) => nextSet.has(id));
+        for (const id of nextRemoved) {
+          if (!prevSet.has(id)) poolState.rollOrder.push(id);
+        }
       }
       if (nextRemoved.length === 0) {
         poolState.lastResult = null;
         await writeLastPickFile(null);
       }
       await savePoolState();
-      broadcast(allClients, 'pool-update', { removed: poolState.removed });
+      broadcast(allClients, 'pool-update', {
+        removed: poolState.removed,
+        rollOrder: poolState.rollOrder
+      });
       broadcastStatus();
     }
     sendJson(res, 200, { ok: true, removed: poolState.removed });
@@ -703,7 +730,10 @@ async function handleApiRequest(req, res, reqUrl) {
       await savePoolState();
       await writeLastPickFile(poolState.lastResult);
       if (poolChanged) {
-        broadcast(allClients, 'pool-update', { removed: poolState.removed });
+        broadcast(allClients, 'pool-update', {
+          removed: poolState.removed,
+          rollOrder: poolState.rollOrder
+        });
       }
       broadcastStatus();
     }

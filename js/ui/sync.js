@@ -22,6 +22,9 @@ export function connectRemoteEvents({ dom, state, isObsMode, explicit, actions }
     const removed = payload && Array.isArray(payload.removed) ? payload.removed : null;
     if (state.isCustomSource || !removed) return;
     actions.applyRemovedIds(removed);
+    if (Array.isArray(payload.rollOrder) && actions.applyRollStackIds) {
+      actions.applyRollStackIds(payload.rollOrder);
+    }
     actions.savePoolLocal();
     if (
       payload.undoneId &&
@@ -283,7 +286,9 @@ export function connectRemoteEvents({ dom, state, isObsMode, explicit, actions }
         } else if (type === 'history-cleared') {
           handleHistoryCleared();
         } else if (type === 'result') {
-          if (Array.isArray(payload.removed)) applyPoolRemoved({ removed: payload.removed });
+          if (Array.isArray(payload.removed)) {
+            applyPoolRemoved({ removed: payload.removed, rollOrder: payload.rollOrder });
+          }
           handleRemoteResult(payload.lastResult);
         }
       }

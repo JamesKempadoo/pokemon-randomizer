@@ -1,10 +1,12 @@
 import {
-  DEFAULT_ENABLED_GENS,
-  OBS_LAYOUT_FIELDS,
-  isItemInEnabledGens,
-  normaliseEnabledGens
-} from './config.js';
+  buildBackupPayload,
+  buildOrderedRemovalEntries,
+  parseBackupPayload,
+  triggerJsonDownload
+} from './backup.js';
+import { isItemInEnabledGens } from './config.js';
 import { copyTextToClipboard, formatDexId } from './format.js';
+import { postLocalBusMessage } from './local-bus.js';
 import {
   getPersistenceId,
   hasServerApi,
@@ -17,12 +19,11 @@ import {
   saveRemovedIdsLocal,
   saveRollStackLocal
 } from './storage.js';
-import { postLocalBusMessage } from './local-bus.js';
 
 /**
- * Manages the active/removed Pokémon pool (including Gen 1–9 filtering),
- * local & server persistence, undo stack, manual/type bulk edits, save/load profiles,
- * and pool status badges (including the optional OBS remaining counter).
+ * Manages the active/removed Pokémon pool (including Gen 1–9, Legendary, and Mythical
+ * filtering), local & server persistence, undo stack, manual/bulk edits, clipboard lists,
+ * backup import/export coordination, and pool status badges.
  */
 export function createPoolController({
   dom,
@@ -89,10 +90,12 @@ export function createPoolController({
       byPersist.set(getPersistenceId(item, state.isCustomSource), item.key);
       byKey.set(item.key, item.key);
     }
+    const seen = new Set();
     for (const rawId of rollIds) {
       const id = String(rawId);
       const key = byPersist.get(id) || byKey.get(id);
-      if (key && state.usedKeys.has(key) && !state.rollStack.includes(key)) {
+      if (key && state.usedKeys.has(key) && !seen.has(key)) {
+        seen.add(key);
         state.rollStack.push(key);
       }
     }
@@ -106,6 +109,21 @@ export function createPoolController({
       if (lookup.has(getPersistenceId(item, state.isCustomSource)) || lookup.has(item.key)) {
         state.usedKeys.add(item.key);
       }
+    }
+  }
+
+  function markItemsRemoved(items) {
+    const newlyAdded = [];
+    for (const item of items) {
+      if (!state.usedKeys.has(item.key)) {
+        state.usedKeys.add(item.key);
+        newlyAdded.push(item.key);
+      }
+    }
+    if (newlyAdded.length > 0) {
+      const addedSet = new Set(newlyAdded);
+      state.rollStack = state.rollStack.filter((k) => !addedSet.has(k));
+      state.rollStack.push(...newlyAdded);
     }
   }
 
@@ -141,7 +159,7 @@ export function createPoolController({
     if (statusText) setStatus(statusText);
     if (!state.isCustomSource) {
       try {
-        await postPoolRemoved(getRemovedPersistenceIds());
+        await postPoolRemoved(getRemovedPersistenceIds(), getRollStackPersistenceIds());
       } catch {
         // Local pool update already applied
       }
@@ -165,13 +183,15 @@ export function createPoolController({
 
   function bulkSetItems(items, shouldRemove, label = 'filtered') {
     if (!Array.isArray(items) || items.length === 0) return;
-    for (const item of items) {
-      if (shouldRemove) {
-        state.usedKeys.add(item.key);
-      } else {
+    if (shouldRemove) {
+      markItemsRemoved(items);
+    } else {
+      const restoreSet = new Set();
+      for (const item of items) {
         state.usedKeys.delete(item.key);
-        state.rollStack = state.rollStack.filter((k) => k !== item.key);
+        restoreSet.add(item.key);
       }
+      state.rollStack = state.rollStack.filter((k) => !restoreSet.has(k));
     }
     const activeTotal = getActiveCatalogueItems().length;
     syncManualEdit(
@@ -181,8 +201,7 @@ export function createPoolController({
 
   function excludeAll() {
     const active = getActiveCatalogueItems();
-    for (const item of active) state.usedKeys.add(item.key);
-    state.rollStack = [];
+    markItemsRemoved(active);
     syncManualEdit(`Excluded all ${active.length} active items from the pool.`);
   }
 
@@ -228,15 +247,19 @@ export function createPoolController({
         const res = await postUndoLast();
         if (res && Array.isArray(res.removed)) {
           applyRemovedIds(res.removed);
+          const restored = res.undoneId
+            ? state.allItems.find((item) => getPersistenceId(item, false) === String(res.undoneId))
+            : null;
+          if (Array.isArray(res.rollOrder)) {
+            applyRollStackIds(res.rollOrder);
+          } else if (restored) {
+            state.rollStack = state.rollStack.filter((k) => k !== restored.key);
+          }
           savePoolLocal();
           updatePoolBadge();
           if (onPoolChanged) onPoolChanged();
           if (res.undoneId) {
-            const restored = state.allItems.find(
-              (item) => getPersistenceId(item, false) === String(res.undoneId)
-            );
             if (restored) {
-              state.rollStack = state.rollStack.filter((k) => k !== restored.key);
               popMatchingHistory(restored);
               setStatus(
                 `Undid last roll — restored ${formatDexId(restored.id)} ${restored.name} to the pool.`
@@ -290,7 +313,7 @@ export function createPoolController({
         saveLastResultLocal(nextLast);
         if (dom.obsReshowBtn) dom.obsReshowBtn.disabled = !nextLast;
       }
-      postPoolRemoved(getRemovedPersistenceIds()).catch(() => {});
+      postPoolRemoved(getRemovedPersistenceIds(), getRollStackPersistenceIds()).catch(() => {});
     }
     setStatus(
       restored
@@ -300,122 +323,75 @@ export function createPoolController({
   }
 
   function exportPoolSave() {
-    const obsLayout = {};
-    for (const field of OBS_LAYOUT_FIELDS) {
-      obsLayout[field.key] = state[field.key];
-    }
     const removed = getRemovedPersistenceIds();
-    const rollStack = getRollStackPersistenceIds();
-    const enabledGens = [...(state.enabledGens || DEFAULT_ENABLED_GENS)];
-    const excludeLegendaries = Boolean(state.excludeLegendaries);
-    const excludeMythicals = Boolean(state.excludeMythicals);
-
-    const payload = {
-      app: 'pokedex-randomiser',
-      version: 2,
-      exportedAt: new Date().toISOString(),
-      sourceLabel: state.sourceLabel,
-      enabledGens,
-      excludeLegendaries,
-      excludeMythicals,
-      removed,
-      pool: {
-        enabledGens,
-        excludeLegendaries,
-        excludeMythicals,
-        noRepeats: dom.noRepeatsToggle ? Boolean(dom.noRepeatsToggle.checked) : true,
-        removed,
-        rollStack
-      },
-      history: state.history.map((e) => ({
-        id: e.item.id,
-        key: e.item.key,
-        name: e.item.name,
-        shiny: Boolean(e.shiny),
-        pickedAt: e.pickedAt || Date.now()
-      })),
-      settings: {
-        mode: state.mode,
-        rollCount: state.rollCount,
-        spinDuration: state.spinDuration,
-        spriteGen: state.spriteGen,
-        shinyMode: state.shinyMode,
-        shinyOdds: state.shinyOdds,
-        obsBg: state.obsBg,
-        obsLayout
-      }
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2) + '\n'], {
-      type: 'application/json'
+    const payload = buildBackupPayload({
+      state,
+      noRepeats: dom.noRepeatsToggle ? Boolean(dom.noRepeatsToggle.checked) : true,
+      removed
     });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    const dateStamp = new Date().toISOString().slice(0, 10);
-    a.href = url;
-    a.download = `pokedex-randomiser-data-${dateStamp}.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const dateStamp = payload.exportedAt.slice(0, 10);
+    triggerJsonDownload(payload, `pokedex-randomiser-data-${dateStamp}.json`);
     setStatus(
-      `Exported data backup (${removed.length} rolled, ${payload.history.length} recent picks, Gens ${enabledGens.join(',')}).`
+      `Exported data backup (${removed.length} rolled, ${payload.history.length} recent picks, Gens ${payload.enabledGens.join(',')}).`
     );
   }
 
   async function importPoolSave(file) {
     if (!file) return;
     try {
-      const text = await file.text();
-      const parsed = JSON.parse(text);
-      const poolSection = parsed && typeof parsed.pool === 'object' ? parsed.pool : null;
-      const removedList =
-        poolSection && Array.isArray(poolSection.removed)
-          ? poolSection.removed
-          : parsed && Array.isArray(parsed.removed)
-            ? parsed.removed
-            : null;
-      if (!parsed || typeof parsed !== 'object' || !removedList) {
+      const backup = parseBackupPayload(JSON.parse(await file.text()));
+      if (!backup) {
         setStatus('Invalid data backup file (expected a Pokédex Randomiser JSON export).');
         return;
       }
 
-      const rawGens = poolSection && poolSection.enabledGens ? poolSection.enabledGens : parsed.enabledGens;
-      if (!state.isCustomSource && rawGens && onApplyGens) {
-        const nextGens = normaliseEnabledGens(rawGens, DEFAULT_ENABLED_GENS);
-        onApplyGens(nextGens, { notifyServer: false, refresh: false });
+      if (!state.isCustomSource && backup.enabledGens && onApplyGens) {
+        onApplyGens(backup.enabledGens, { notifyServer: false, refresh: false });
       }
-      const rawLeg =
-        poolSection && typeof poolSection.excludeLegendaries === 'boolean'
-          ? poolSection.excludeLegendaries
-          : typeof parsed.excludeLegendaries === 'boolean'
-            ? parsed.excludeLegendaries
-            : null;
-      if (!state.isCustomSource && rawLeg !== null && onApplyExcludeLegendaries) {
-        onApplyExcludeLegendaries(rawLeg, { notifyServer: false, refresh: false });
+      if (!state.isCustomSource && backup.excludeLegendaries !== null && onApplyExcludeLegendaries) {
+        onApplyExcludeLegendaries(backup.excludeLegendaries, { notifyServer: false, refresh: false });
       }
-      const rawMyth =
-        poolSection && typeof poolSection.excludeMythicals === 'boolean'
-          ? poolSection.excludeMythicals
-          : typeof parsed.excludeMythicals === 'boolean'
-            ? parsed.excludeMythicals
-            : null;
-      if (!state.isCustomSource && rawMyth !== null && onApplyExcludeMythicals) {
-        onApplyExcludeMythicals(rawMyth, { notifyServer: false, refresh: false });
+      if (!state.isCustomSource && backup.excludeMythicals !== null && onApplyExcludeMythicals) {
+        onApplyExcludeMythicals(backup.excludeMythicals, { notifyServer: false, refresh: false });
       }
+
+      applyRemovedIds(backup.removed);
+      applyRollStackIds(backup.rollOrder);
 
       if (onApplyImportedData) {
         onApplyImportedData({
-          enabledGens: !state.isCustomSource && rawGens ? state.enabledGens : undefined,
-          excludeLegendaries: !state.isCustomSource && rawLeg !== null ? state.excludeLegendaries : undefined,
-          excludeMythicals: !state.isCustomSource && rawMyth !== null ? state.excludeMythicals : undefined,
-          noRepeats: poolSection && typeof poolSection.noRepeats === 'boolean' ? poolSection.noRepeats : undefined,
-          history: Array.isArray(parsed.history) ? parsed.history : undefined,
-          settings: parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : undefined
+          enabledGens: !state.isCustomSource && backup.enabledGens ? state.enabledGens : undefined,
+          excludeLegendaries:
+            !state.isCustomSource && backup.excludeLegendaries !== null ? state.excludeLegendaries : undefined,
+          excludeMythicals:
+            !state.isCustomSource && backup.excludeMythicals !== null ? state.excludeMythicals : undefined,
+          noRepeats: backup.noRepeats,
+          history:
+            backup.history !== undefined
+              ? backup.history
+              : backup.removed.length === 0
+                ? []
+                : undefined,
+          settings: backup.settings
         });
       }
 
-      applyRemovedIds(removedList);
-      applyRollStackIds(poolSection && Array.isArray(poolSection.rollStack) ? poolSection.rollStack : []);
+      if (!state.isCustomSource && !hasServerApi()) {
+        const latest = state.history[0];
+        const nextLast = latest
+          ? {
+              id: latest.item.id,
+              name: latest.item.name,
+              filename: latest.item.filename || '',
+              shiny: Boolean(latest.shiny),
+              team: null,
+              pickedAt: latest.pickedAt || Date.now()
+            }
+          : null;
+        saveLastResultLocal(nextLast);
+        if (dom.obsReshowBtn) dom.obsReshowBtn.disabled = !nextLast;
+      }
+
       await syncManualEdit(
         `Imported data from "${file.name}" (${getAvailablePool().length} / ${getActiveCatalogueItems().length} left).`
       );
@@ -429,21 +405,30 @@ export function createPoolController({
 
   async function copyPoolList(which = 'rolled') {
     const active = getActiveCatalogueItems();
-    const list =
-      which === 'remaining'
-        ? active.filter((item) => !state.usedKeys.has(item.key))
-        : active.filter((item) => state.usedKeys.has(item.key));
+    let lines;
+    if (which === 'remaining') {
+      lines = active
+        .filter((item) => !state.usedKeys.has(item.key))
+        .map((item) => `${formatDexId(item.id)} ${item.name}`);
+    } else {
+      const activePersistIds = new Set(active.map((item) => getPersistenceId(item, state.isCustomSource)));
+      const orderedRolled = buildOrderedRemovalEntries(state).filter((entry) =>
+        activePersistIds.has(entry.persistId)
+      );
+      lines = orderedRolled.map(
+        (entry, idx) => `${idx + 1}. ${formatDexId(entry.id)} ${entry.shiny ? '★ ' : ''}${entry.name}`
+      );
+    }
 
-    if (list.length === 0) {
+    if (lines.length === 0) {
       setStatus(`No ${which} Pokémon to copy.`);
       return;
     }
-    const text = list.map((item) => `${formatDexId(item.id)} ${item.name}`).join('\n');
-    const copied = await copyTextToClipboard(text);
+    const copied = await copyTextToClipboard(lines.join('\n'));
     setStatus(
       copied
-        ? `Copied ${list.length} ${which} Pokémon to clipboard.`
-        : `Could not access clipboard (${list.length} ${which} items).`
+        ? `Copied ${lines.length} ${which} Pokémon to clipboard.`
+        : `Could not access clipboard (${lines.length} ${which} items).`
     );
   }
 
